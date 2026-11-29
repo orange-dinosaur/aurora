@@ -137,6 +137,9 @@ jobs:
     needs: [prepare, build]
     if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-22.04
+    # A draft release is hidden from tokens without write access.
+    permissions:
+      contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
