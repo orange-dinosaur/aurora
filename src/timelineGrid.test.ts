@@ -4,6 +4,7 @@ import { runsOf } from "./runs";
 import {
 	chainOf,
 	dropAt,
+	foldersOf,
 	gapAt,
 	hue,
 	markerAt,
@@ -12,8 +13,10 @@ import {
 	stepped,
 	stretchesOf,
 	subjectsOf,
+	type FolderRow,
 	type TimelineRow,
 } from "./timelineGrid";
+import type { FolderKind, TreeNode } from "./types";
 
 function page(section: string, title: string, ...names: string[]): Mentionable {
 	return {
@@ -297,6 +300,109 @@ describe("moving a scene without a drag", () => {
 				1,
 			),
 		).toBeNull();
+	});
+});
+
+function leaf(id: string): TreeNode {
+	return {
+		node: "document",
+		id,
+		path: `${id}.md`,
+		trail: [],
+		title: id,
+		target: null,
+		words: 0,
+		pages: null,
+		inBook: true,
+		colour: null,
+	};
+}
+
+function folder(
+	id: string,
+	kind: FolderKind | null,
+	children: TreeNode[],
+): TreeNode {
+	return {
+		node: "folder",
+		id,
+		name: id,
+		kind,
+		children,
+		words: 0,
+		pages: null,
+		target: null,
+		inBook: true,
+	};
+}
+
+function shown(rows: FolderRow[]) {
+	return rows.map((row) => [row.id, row.label, [...row.scenes]]);
+}
+
+describe("rows by part and chapter", () => {
+	// A prologue chapter, then Part One with a chapter folder and a chapter
+	// that is one document, then Part Two, then the back matter.
+	const novel = [
+		folder("Front", "front-matter", [leaf("dedication")]),
+		folder("Prologue", "chapter", [leaf("p1")]),
+		folder("Part One", "part", [
+			folder("Ferry", "chapter", [leaf("f1"), leaf("f2")]),
+			leaf("Tide"),
+		]),
+		folder("Part Two", "part", [
+			folder("Harbour", "chapter", [leaf("h1")]),
+		]),
+		folder("Back", "back-matter", [leaf("thanks")]),
+	];
+	const order = ["h1", "p1", "f1", "Tide", "f2"];
+
+	test("parts, with what sits outside every part last", () => {
+		expect(shown(foldersOf(novel, order, "parts"))).toEqual([
+			["Part One", "Part One", ["f1", "f2", "Tide"]],
+			["Part Two", "Part Two", ["h1"]],
+			[null, "", ["p1"]],
+		]);
+	});
+
+	test("chapters, labelled with their part, a lone document its own", () => {
+		expect(shown(foldersOf(novel, order, "chapters"))).toEqual([
+			["Prologue", "Prologue", ["p1"]],
+			["Ferry", "Part One · Ferry", ["f1", "f2"]],
+			["Tide", "Part One · Tide", ["Tide"]],
+			["Harbour", "Part Two · Harbour", ["h1"]],
+		]);
+	});
+
+	test("a screenplay's scene outside any act", () => {
+		const script = [
+			leaf("cold open"),
+			folder("Act One", "part", [leaf("s1"), leaf("s2")]),
+		];
+		expect(
+			shown(foldersOf(script, ["s1", "cold open", "s2"], "parts")),
+		).toEqual([
+			["Act One", "Act One", ["s1", "s2"]],
+			[null, "", ["cold open"]],
+		]);
+	});
+
+	test("a story's chapters and loose scenes", () => {
+		const story = [
+			folder("Arrival", "chapter", [leaf("a1")]),
+			leaf("Interlude"),
+		];
+		expect(
+			shown(foldersOf(story, ["Interlude", "a1"], "chapters")),
+		).toEqual([
+			["Arrival", "Arrival", ["a1"]],
+			["Interlude", "Interlude", ["Interlude"]],
+		]);
+	});
+
+	test("a hidden row and an empty one are left out", () => {
+		const rows = foldersOf(novel, ["f1"], "chapters", new Set(["Ferry"]));
+		expect(rows).toEqual([]);
 	});
 });
 

@@ -4,6 +4,8 @@
 
 import type { Marker } from "./bindings/Marker";
 import type { Place } from "./bindings/Place";
+import { isMatter } from "./kinds";
+import type { TreeNode } from "./types";
 import { appearancesIn, type Mentionable, type Subject } from "./lib/mentions";
 
 /**
@@ -227,4 +229,81 @@ export function subjectsOf(
 		.filter((document) => document.trail[0] === section)
 		.map(({ id, title, names }) => ({ id, title, names }))
 		.sort((one, other) => one.title.localeCompare(other.title));
+}
+
+/** A row of the parts or chapters view. A null id is the row of scenes in no part. */
+export type FolderRow = {
+	id: string | null;
+	label: string;
+	scenes: Set<string>;
+};
+
+/**
+ * The rows for the parts or the chapters under the timeline's folder, in
+ * binder order, each holding the scenes below it that `order` draws. A row
+ * with none is left out, and so is a `hidden` one.
+ *
+ * A chapter inside a part is labelled with both. A document sitting straight
+ * in a part or in the folder is a chapter of its own. In the parts view,
+ * whatever sits outside every part goes in one last row with a null id.
+ * Front and back matter are not the story, so they have no row.
+ */
+export function foldersOf(
+	nodes: TreeNode[],
+	order: readonly string[],
+	by: "parts" | "chapters",
+	hidden: ReadonlySet<string> = new Set(),
+): FolderRow[] {
+	const drawn = new Set(order);
+	const rows: FolderRow[] = [];
+	const loose = new Set<string>();
+
+	function scenesIn(node: TreeNode, into = new Set<string>()): Set<string> {
+		if (node.node === "folder") {
+			node.children.forEach((child) => scenesIn(child, into));
+		} else if (drawn.has(node.id)) {
+			into.add(node.id);
+		}
+		return into;
+	}
+
+	function add(id: string, label: string, scenes: Set<string>) {
+		if (scenes.size > 0 && !hidden.has(id)) {
+			rows.push({ id, label, scenes });
+		}
+	}
+
+	function chapters(nodes: TreeNode[], part: string | null) {
+		for (const node of nodes) {
+			const name = node.node === "folder" ? node.name : node.title;
+			add(
+				node.id,
+				part === null ? name : `${part} · ${name}`,
+				scenesIn(node),
+			);
+		}
+	}
+
+	for (const node of nodes) {
+		if (node.node === "folder" && isMatter(node.kind)) {
+			continue;
+		}
+		const part = node.node === "folder" && node.kind === "part";
+		if (by === "parts") {
+			if (part) {
+				add(node.id, node.name, scenesIn(node));
+			} else {
+				scenesIn(node, loose);
+			}
+		} else if (part) {
+			chapters(node.children, node.name);
+		} else {
+			chapters([node], null);
+		}
+	}
+
+	if (loose.size > 0) {
+		rows.push({ id: null, label: "", scenes: loose });
+	}
+	return rows;
 }
