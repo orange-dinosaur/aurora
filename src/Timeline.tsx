@@ -12,9 +12,11 @@ import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import type { DocumentSummary } from "./bindings/DocumentSummary";
 import type { Marker } from "./bindings/Marker";
+import type { Swatch } from "./bindings/Swatch";
 import type { Timeline as Laid } from "./bindings/Timeline";
 import type { TimelineView } from "./bindings/TimelineView";
 import { useCorpus } from "./corpus";
+import { documentTree } from "./documents";
 import { failure } from "./errors";
 import Icon from "./Icon";
 import { counted, previewed } from "./cards";
@@ -41,6 +43,7 @@ import {
 	stretchesOf,
 	subjectsOf,
 } from "./timelineGrid";
+import { automatic, coloursOf, swatchVar } from "./swatches";
 import type { FolderRef } from "./tree";
 
 type Props = {
@@ -69,12 +72,12 @@ type Call = [string, Record<string, unknown>];
 /** The name field, open on a gap for a new marker or on a marker. */
 type Naming = { kind: "new"; gap: number } | { kind: "rename"; marker: Marker };
 
-/** A row a scene sits in, as its card lists it. Null hue for "No one". */
-type Who = { key: string; name: string; hue: number | null };
+/** A row a scene sits in, as its card lists it. Null colour for "No one". */
+type Who = { key: string; name: string; colour: string | null };
 
-/** The block colour for the row or marker at `index`, as `--c`. */
-function tinted(index: number): CSSProperties {
-	return { "--c": `var(--block-${hue(index)})` } as CSSProperties;
+/** A colour as `--c`, which a row, its blocks and its swatch draw with. */
+function tinted(colour: string): CSSProperties {
+	return { "--c": colour } as CSSProperties;
 }
 
 const STEPS: Partial<Record<string, -1 | 1>> = { ArrowLeft: -1, ArrowRight: 1 };
@@ -129,6 +132,9 @@ export default function Timeline({
 }: Props) {
 	const [read, setRead] = useState<Read>({ kind: "reading" });
 	const [view, setView] = useState<TimelineView>(FRESH);
+	const [colours, setColours] = useState<Map<string, Swatch>>(new Map());
+	const colourOf = (subject: string) =>
+		swatchVar(colours.get(subject) ?? automatic(subject));
 	const screenplay = useFormat() === "screenplay";
 	const [reread, setReread] = useState(0);
 	const [dragging, setDragging] = useState<Dragged | null>(null);
@@ -158,6 +164,15 @@ export default function Timeline({
 
 	useEffect(() => {
 		let gone = false;
+		// The chosen colours live on the tree. Without it the rows fall back
+		// to their automatic colours, which is no reason to fail the timeline.
+		void documentTree(root)
+			.then((tree) => {
+				if (!gone) {
+					setColours(coloursOf(tree));
+				}
+			})
+			.catch(() => undefined);
 		invoke<Laid>("timeline", { root, folder: folder.id })
 			.then((laid) => {
 				if (!gone) {
@@ -447,10 +462,17 @@ export default function Timeline({
 
 	/** A scene's block in one row. Alt and an arrow move it a step. */
 	function block(scene: DocumentSummary, row: string) {
+		// Where rows are not people or places, a block shows its scene's own
+		// colour, and grey until it has one.
+		const own = side.section === null ? colours.get(scene.id) : undefined;
 		return (
 			<button
 				type="button"
 				className="timeline__block"
+				style={own === undefined ? undefined : tinted(swatchVar(own))}
+				data-none={
+					side.section === null && own === undefined ? "" : undefined
+				}
 				data-settle={`${row}/${scene.id}`}
 				title={scene.title}
 				aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
@@ -498,16 +520,16 @@ export default function Timeline({
 	const who: Who[] =
 		card === null || side.section === null
 			? []
-			: rows.flatMap((row, index) =>
+			: rows.flatMap((row) =>
 					row.scenes.has(card.scene.id)
 						? [
 								{
 									key: row.subject?.id ?? "",
 									name: row.subject?.title ?? side.none,
-									hue:
+									colour:
 										row.subject === null
 											? null
-											: hue(index),
+											: colourOf(row.subject.id),
 								},
 							]
 						: [],
@@ -647,7 +669,9 @@ export default function Timeline({
 										key={marker.id}
 										className="timeline__marker"
 										style={{
-											...tinted(index),
+											...tinted(
+												`var(--block-${hue(index)})`,
+											),
 											gridColumn: span,
 										}}
 										title={marker.name}
@@ -710,11 +734,15 @@ export default function Timeline({
 									)}
 							</span>
 						))}
-						{rows.map((row, index) => (
+						{rows.map((row) => (
 							<div
 								key={row.subject?.id ?? ""}
 								className="timeline__row"
-								style={nobody(row) ? undefined : tinted(index)}
+								style={
+									row.subject === null
+										? undefined
+										: tinted(colourOf(row.subject.id))
+								}
 								data-none={nobody(row) ? "" : undefined}
 							>
 								<span className="timeline__label">
@@ -869,13 +897,11 @@ function SceneCard({
 						<li
 							key={row.key}
 							style={
-								row.hue === null
+								row.colour === null
 									? undefined
-									: ({
-											"--c": `var(--block-${row.hue})`,
-										} as CSSProperties)
+									: tinted(row.colour)
 							}
-							data-none={row.hue === null ? "" : undefined}
+							data-none={row.colour === null ? "" : undefined}
 						>
 							<i className="timeline__swatch" />
 							{row.name}

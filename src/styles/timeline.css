@@ -305,7 +305,8 @@
 	box-shadow: 0 4px 12px rgb(0 0 0 / 0.14);
 }
 
-[data-none] .timeline__block {
+[data-none] .timeline__block,
+.timeline__block[data-none] {
 	background: var(--bg-hover);
 	box-shadow: inset 0 0 0 1px var(--border-strong);
 	color: var(--text-dim);

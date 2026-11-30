@@ -1,4 +1,5 @@
 import type { Swatch } from "./bindings/Swatch";
+import type { TreeNode } from "./types";
 
 /** Each swatch's name as the writer reads it, in the order the picker lays them out. */
 const LABELS: Record<Swatch, string> = {
@@ -40,4 +41,19 @@ export function automatic(id: string): Swatch {
 		hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
 	}
 	return SWATCHES[hash % SWATCHES.length];
+}
+
+/** The colour the writer chose for each document in the tree that has one. */
+export function coloursOf(
+	nodes: TreeNode[],
+	into = new Map<string, Swatch>(),
+): Map<string, Swatch> {
+	for (const node of nodes) {
+		if (node.node === "folder") {
+			coloursOf(node.children, into);
+		} else if (node.colour !== null) {
+			into.set(node.id, node.colour);
+		}
+	}
+	return into;
 }

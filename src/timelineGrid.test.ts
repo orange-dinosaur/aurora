@@ -301,7 +301,7 @@ describe("moving a scene without a drag", () => {
 });
 
 describe("block colours", () => {
-	test("rows take the five colours in turn", () => {
+	test("markers take the five colours in turn", () => {
 		expect([0, 1, 4, 5, 9].map(hue)).toEqual([1, 2, 5, 1, 5]);
 	});
 });

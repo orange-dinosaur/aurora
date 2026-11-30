@@ -140,7 +140,7 @@ export function markerStepped(
 	return gap < 0 ? null : markerAt(gap, order, stretches);
 }
 
-/** Which of the five block colours the row or marker at `index` takes, 1 to 5. */
+/** Which of the five block colours the marker at `index` takes, 1 to 5. */
 export function hue(index: number): number {
 	return (index % 5) + 1;
 }
