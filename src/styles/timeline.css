@@ -67,7 +67,7 @@
 }
 
 .timeline__switch {
-	width: 280px;
+	width: calc(var(--options, 3) * 94px);
 	margin-top: 0;
 }
 

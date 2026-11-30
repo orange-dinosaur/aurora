@@ -44,9 +44,12 @@ import {
 	stepped,
 	stretchesOf,
 	subjectsOf,
+	childrenOf,
+	foldersOf,
 } from "./timelineGrid";
 import { automatic, coloursOf, swatchVar } from "./swatches";
 import type { FolderRef } from "./tree";
+import type { TreeNode } from "./types";
 
 type Props = {
 	root: string;
@@ -130,11 +133,42 @@ const SIDES = {
 		none: "Scenes",
 		hidden: null,
 	},
+	// A screenplay calls its parts acts.
+	parts: {
+		section: null,
+		label: "Parts",
+		none: "No part",
+		hidden: "hiddenParts",
+	},
+	// Every scene is in a chapter or is one, so there is no row of none.
+	chapters: {
+		section: null,
+		label: "Chapters",
+		none: "No chapter",
+		hidden: "hiddenChapters",
+	},
 } as const;
 
-const ROWS = ["characters", "locations", "scenes"] as const;
+const ROWS = [
+	"characters",
+	"locations",
+	"scenes",
+	"parts",
+	"chapters",
+] as const;
 
 type Rows = (typeof ROWS)[number];
+
+/** One row as drawn, whichever view it came from. */
+type Drawn = {
+	key: string;
+	label: string;
+	scenes: Set<string>;
+	/** The character or place it is about, whose colour it takes. */
+	subject: string | null;
+	/** "No one", "Nowhere", "No part" or "No act", drawn grey. */
+	none: boolean;
+};
 
 const NONE_HIDDEN: string[] = [];
 
@@ -149,7 +183,9 @@ export default function Timeline({
 }: Props) {
 	const [read, setRead] = useState<Read>({ kind: "reading" });
 	const [view, setView] = useState<TimelineView>(FRESH);
-	const [colours, setColours] = useState<Map<string, Swatch>>(new Map());
+	// Null until read, so a view that needs it is not given up on meanwhile.
+	const [tree, setTree] = useState<TreeNode[] | null>(null);
+	const colours = useMemo(() => coloursOf(tree ?? []), [tree]);
 	const colourOf = (subject: string) =>
 		swatchVar(colours.get(subject) ?? automatic(subject));
 	const screenplay = useFormat() === "screenplay";
@@ -185,9 +221,9 @@ export default function Timeline({
 		// The chosen colours live on the tree. Without it the rows fall back
 		// to their automatic colours, which is no reason to fail the timeline.
 		void documentTree(root)
-			.then((tree) => {
+			.then((read) => {
 				if (!gone) {
-					setColours(coloursOf(tree));
+					setTree(read);
 				}
 			})
 			.catch(() => undefined);
@@ -251,9 +287,27 @@ export default function Timeline({
 		wanted: true,
 	});
 
-	// A view this timeline does not offer opens on its characters.
-	const side =
-		view.rows in SIDES ? SIDES[view.rows as Rows] : SIDES.characters;
+	const children = useMemo(
+		() => (tree === null ? null : childrenOf(tree, folder.id)),
+		[tree, folder.id],
+	);
+	// Parts only where there is one, and no chapters in a screenplay. A view
+	// this timeline does not offer opens on its characters.
+	const offered = ROWS.filter((rows) =>
+		rows === "parts"
+			? children === null ||
+				children.some(
+					(node) => node.node === "folder" && node.kind === "part",
+				)
+			: rows !== "chapters" || !screenplay,
+	);
+	const shown: Rows =
+		offered.find((rows) => rows === view.rows) ?? "characters";
+	const side = SIDES[shown];
+	const labelOf = (rows: Rows) =>
+		screenplay && rows === "parts" ? "Acts" : SIDES[rows].label;
+	const none = screenplay && shown === "parts" ? "No act" : side.none;
+	const by = shown === "parts" || shown === "chapters" ? shown : null;
 	const hidden = side.hidden === null ? NONE_HIDDEN : view[side.hidden];
 	const scenes = read.kind === "ready" ? read.laid.scenes : [];
 	const markers = read.kind === "ready" ? read.laid.markers : [];
@@ -267,22 +321,58 @@ export default function Timeline({
 			side.section === null ? [] : subjectsOf(documents, side.section),
 		[documents, side.section],
 	);
-	const rows = useMemo(
+	const rows = useMemo((): Drawn[] => {
+		if (by !== null) {
+			return foldersOf(children ?? [], order, by, new Set(hidden)).map(
+				(row) => ({
+					key: row.id ?? "",
+					label: row.id === null ? none : row.label,
+					scenes: row.scenes,
+					subject: null,
+					none: row.id === null,
+				}),
+			);
+		}
+		if (side.section === null) {
+			return [
+				{
+					key: "",
+					label: side.label,
+					scenes: new Set(order),
+					subject: null,
+					none: false,
+				},
+			];
+		}
+		return rowsOf(
+			order,
+			documents,
+			side.section,
+			screenplay,
+			new Set(hidden),
+		).map((row) => ({
+			key: row.subject?.id ?? "",
+			label: row.subject?.title ?? side.none,
+			scenes: row.scenes,
+			subject: row.subject?.id ?? null,
+			none: row.subject === null,
+		}));
+	}, [by, children, order, hidden, none, side, documents, screenplay]);
+	/** What the Show menu lists: every row that could be shown, hidden or not. */
+	const choices = useMemo(
 		() =>
-			side.section === null
-				? [{ subject: null, scenes: new Set(order) }]
-				: rowsOf(
-						order,
-						documents,
-						side.section,
-						screenplay,
-						new Set(hidden),
-					),
-		[order, documents, side.section, screenplay, hidden],
+			by !== null
+				? foldersOf(children ?? [], order, by).flatMap((row) =>
+						row.id === null
+							? []
+							: [{ id: row.id, label: row.label }],
+					)
+				: subjects.map((subject) => ({
+						id: subject.id,
+						label: subject.title,
+					})),
+		[by, children, order, subjects],
 	);
-	/** "No one" or "Nowhere", drawn grey. The scenes view's row is not. */
-	const nobody = (row: { subject: unknown }) =>
-		row.subject === null && side.section !== null;
 
 	/**
 	 * The columns as drawn, measured off the column numbers: where the first
@@ -551,12 +641,12 @@ export default function Timeline({
 					row.scenes.has(card.scene.id)
 						? [
 								{
-									key: row.subject?.id ?? "",
-									name: row.subject?.title ?? side.none,
+									key: row.key,
+									name: row.label,
 									colour:
 										row.subject === null
 											? null
-											: colourOf(row.subject.id),
+											: colourOf(row.subject),
 								},
 							]
 						: [],
@@ -583,49 +673,52 @@ export default function Timeline({
 						className="versions__scope timeline__switch"
 						role="group"
 						aria-label="Rows"
+						style={{ "--options": offered.length } as CSSProperties}
 					>
-						{ROWS.map((rows) => (
+						{offered.map((rows) => (
 							<button
 								key={rows}
 								type="button"
 								className="versions__scope-button"
-								aria-pressed={view.rows === rows}
+								aria-pressed={shown === rows}
 								onClick={() => change({ ...view, rows })}
 							>
-								{SIDES[rows].label}
+								{labelOf(rows)}
 							</button>
 						))}
 					</div>
 					<Menu
-						label={`Which ${side.label.toLowerCase()} show`}
+						label={`Which ${labelOf(shown).toLowerCase()} show`}
 						text="Show"
 						icon="chevron-down"
 						trailing
 						wrapper="timeline__menu"
 						className="timeline__show"
-						disabled={subjects.length === 0}
+						disabled={choices.length === 0}
 						title={
-							side.section === null
+							side.hidden === null
 								? "Every scene shows in this view"
-								: subjects.length === 0
-									? `This project has no ${side.label.toLowerCase()} pages`
+								: choices.length === 0
+									? by === null
+										? `This project has no ${side.label.toLowerCase()} pages`
+										: `This book has no ${labelOf(shown).toLowerCase()}`
 									: undefined
 						}
 					>
 						{() =>
-							subjects.map((subject) => (
+							choices.map((choice) => (
 								<MenuItem
-									key={subject.id}
+									key={choice.id}
 									ticks
-									checked={!hidden.includes(subject.id)}
-									onSelect={() => toggle(subject.id)}
+									checked={!hidden.includes(choice.id)}
+									onSelect={() => toggle(choice.id)}
 								>
 									<span className="menu__tick">
-										{!hidden.includes(subject.id) && (
+										{!hidden.includes(choice.id) && (
 											<Icon name="check" />
 										)}
 									</span>
-									{subject.title}
+									{choice.label}
 								</MenuItem>
 							))
 						}
@@ -763,17 +856,18 @@ export default function Timeline({
 						))}
 						{rows.map((row) => (
 							<div
-								key={row.subject?.id ?? ""}
+								key={row.key}
 								className="timeline__row"
 								style={
 									row.subject === null
 										? undefined
-										: tinted(colourOf(row.subject.id))
+										: tinted(colourOf(row.subject))
 								}
-								data-none={nobody(row) ? "" : undefined}
+								data-none={row.none ? "" : undefined}
 							>
 								<span
 									className="timeline__label"
+									title={row.label}
 									onContextMenu={(event) => {
 										const subject = row.subject;
 										if (subject === null) {
@@ -782,16 +876,14 @@ export default function Timeline({
 										event.preventDefault();
 										setTinting({
 											at: pointOf(event),
-											id: subject.id,
-											name: subject.title,
+											id: subject,
+											name: row.label,
 											without: "Automatic",
 										});
 									}}
 								>
 									<i className="timeline__swatch" />
-									<span>
-										{row.subject?.title ?? side.none}
-									</span>
+									<span>{row.label}</span>
 								</span>
 								{scenes.map((scene) => (
 									<div
@@ -799,7 +891,7 @@ export default function Timeline({
 										className="timeline__lane"
 									>
 										{row.scenes.has(scene.id) &&
-											block(scene, row.subject?.id ?? "")}
+											block(scene, row.key)}
 									</div>
 								))}
 							</div>

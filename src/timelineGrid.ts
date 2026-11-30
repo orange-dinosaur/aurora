@@ -231,6 +231,22 @@ export function subjectsOf(
 		.sort((one, other) => one.title.localeCompare(other.title));
 }
 
+/** What the folder `id` holds, wherever it sits in the tree. */
+export function childrenOf(nodes: TreeNode[], id: string): TreeNode[] {
+	for (const node of nodes) {
+		if (node.node === "folder") {
+			if (node.id === id) {
+				return node.children;
+			}
+			const found = childrenOf(node.children, id);
+			if (found.length > 0) {
+				return found;
+			}
+		}
+	}
+	return [];
+}
+
 /** A row of the parts or chapters view. A null id is the row of scenes in no part. */
 export type FolderRow = {
 	id: string | null;
