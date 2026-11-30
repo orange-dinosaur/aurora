@@ -14,6 +14,7 @@ import type { DocumentSummary } from "./bindings/DocumentSummary";
 import type { Marker } from "./bindings/Marker";
 import type { Swatch } from "./bindings/Swatch";
 import type { Timeline as Laid } from "./bindings/Timeline";
+import type { SceneLevel } from "./bindings/SceneLevel";
 import type { TimelineView } from "./bindings/TimelineView";
 import { useCorpus } from "./corpus";
 import { failure } from "./errors";
@@ -46,6 +47,8 @@ import {
 	subjectsOf,
 	childrenOf,
 	chaptersOf,
+	hasParts,
+	levelOf,
 	type Drop,
 } from "./timelineGrid";
 import { automatic, coloursOf, swatchVar } from "./swatches";
@@ -148,7 +151,7 @@ type Drawn = {
 	scenes: Set<string>;
 	/** The character or place it is about, whose colour it takes. */
 	subject: string | null;
-	/** "No one", "Nowhere", "Scenes" or "No act", drawn grey. */
+	/** "No one", "Nowhere" or "No act", drawn grey. */
 	none: boolean;
 	/** A chapter set in under its part. */
 	depth?: 0 | 1;
@@ -278,7 +281,14 @@ export default function Timeline({
 	const shown: Rows = view.rows;
 	const side = SIDES[shown];
 	const none = side.none;
-	const chapters = shown === "scenes" && view.level !== "row";
+	const chapters = shown === "scenes";
+	const byPart = !screenplay && hasParts(children ?? []);
+	const levels: { level: SceneLevel; label: string }[] = [
+		{ level: "row", label: "One row" },
+		...(byPart ? [{ level: "part" as const, label: "By part" }] : []),
+		{ level: "chapter", label: screenplay ? "By act" : "By chapter" },
+	];
+	const level = view.level === "part" && !byPart ? "chapter" : view.level;
 	const hidden = view[side.hidden];
 	const scenes = read.kind === "ready" ? read.laid.scenes : [];
 	const markers = read.kind === "ready" ? read.laid.markers : [];
@@ -293,32 +303,24 @@ export default function Timeline({
 		[documents, side.section],
 	);
 	const rows = useMemo((): Drawn[] => {
-		if (chapters) {
-			return chaptersOf(
-				children ?? [],
-				order,
-				screenplay,
-				new Set(hidden),
+		if (side.section === null) {
+			return levelOf(
+				chaptersOf(children ?? [], order, screenplay, new Set(hidden)),
+				level,
 			).map((row) => ({
 				key: row.id ?? "",
-				label: row.id === null ? none : row.label,
+				label:
+					row.id === null
+						? none
+						: row.id === ""
+							? side.label
+							: row.label,
 				scenes: row.scenes,
 				subject: null,
 				none: row.id === null,
 				depth: row.depth,
 				heading: row.heading,
 			}));
-		}
-		if (side.section === null) {
-			return [
-				{
-					key: "",
-					label: side.label,
-					scenes: new Set(order),
-					subject: null,
-					none: false,
-				},
-			];
 		}
 		return rowsOf(
 			order,
@@ -333,7 +335,7 @@ export default function Timeline({
 			subject: row.subject?.id ?? null,
 			none: row.subject === null,
 		}));
-	}, [chapters, children, order, hidden, none, side, documents, screenplay]);
+	}, [level, children, order, hidden, none, side, documents, screenplay]);
 	/** What the Show menu lists: every row that could be shown, hidden or not. */
 	const choices = useMemo(
 		() =>
@@ -652,6 +654,30 @@ export default function Timeline({
 							</button>
 						))}
 					</div>
+					{chapters && (
+						<div
+							className="versions__scope timeline__switch"
+							role="group"
+							aria-label="Level"
+							style={
+								{ "--options": levels.length } as CSSProperties
+							}
+						>
+							{levels.map((choice) => (
+								<button
+									key={choice.level}
+									type="button"
+									className="versions__scope-button"
+									aria-pressed={level === choice.level}
+									onClick={() =>
+										change({ ...view, level: choice.level })
+									}
+								>
+									{choice.label}
+								</button>
+							))}
+						</div>
+					)}
 					<Menu
 						label={`Which ${side.label.toLowerCase()} show`}
 						text="Show"
@@ -661,13 +687,11 @@ export default function Timeline({
 						className="timeline__show"
 						disabled={choices.length === 0}
 						title={
-							side.section === null && !chapters
-								? "Every scene shows in this view"
-								: choices.length === 0
-									? !chapters
-										? `This project has no ${side.label.toLowerCase()} pages`
-										: `This book has no ${screenplay ? "acts" : "chapters"}`
-									: undefined
+							choices.length === 0
+								? !chapters
+									? `This project has no ${side.label.toLowerCase()} pages`
+									: `This book has no ${screenplay ? "acts" : "chapters"}`
+								: undefined
 						}
 					>
 						{() =>
