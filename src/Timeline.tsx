@@ -45,7 +45,7 @@ import {
 	stretchesOf,
 	subjectsOf,
 	childrenOf,
-	foldersOf,
+	chaptersOf,
 } from "./timelineGrid";
 import { automatic, coloursOf, swatchVar } from "./swatches";
 import type { FolderRef } from "./tree";
@@ -282,7 +282,7 @@ export default function Timeline({
 	const labelOf = (rows: Rows) =>
 		screenplay && rows === "chapters" ? "Acts" : SIDES[rows].label;
 	const none = side.none;
-	const by = shown !== "chapters" ? null : screenplay ? "parts" : "chapters";
+	const chapters = shown === "chapters";
 	const hidden = side.hidden === null ? NONE_HIDDEN : view[side.hidden];
 	const scenes = read.kind === "ready" ? read.laid.scenes : [];
 	const markers = read.kind === "ready" ? read.laid.markers : [];
@@ -297,16 +297,19 @@ export default function Timeline({
 		[documents, side.section],
 	);
 	const rows = useMemo((): Drawn[] => {
-		if (by !== null) {
-			return foldersOf(children ?? [], order, by, new Set(hidden)).map(
-				(row) => ({
-					key: row.id ?? "",
-					label: row.id === null ? none : row.label,
-					scenes: row.scenes,
-					subject: null,
-					none: row.id === null,
-				}),
-			);
+		if (chapters) {
+			return chaptersOf(
+				children ?? [],
+				order,
+				screenplay,
+				new Set(hidden),
+			).map((row) => ({
+				key: row.id ?? "",
+				label: row.id === null ? none : row.label,
+				scenes: row.scenes,
+				subject: null,
+				none: row.id === null,
+			}));
 		}
 		if (side.section === null) {
 			return [
@@ -332,21 +335,22 @@ export default function Timeline({
 			subject: row.subject?.id ?? null,
 			none: row.subject === null,
 		}));
-	}, [by, children, order, hidden, none, side, documents, screenplay]);
+	}, [chapters, children, order, hidden, none, side, documents, screenplay]);
 	/** What the Show menu lists: every row that could be shown, hidden or not. */
 	const choices = useMemo(
 		() =>
-			by !== null
-				? foldersOf(children ?? [], order, by).flatMap((row) =>
-						row.id === null
-							? []
-							: [{ id: row.id, label: row.label }],
+			chapters
+				? chaptersOf(children ?? [], order, screenplay).flatMap(
+						(row) =>
+							row.id === null
+								? []
+								: [{ id: row.id, label: row.label }],
 					)
 				: subjects.map((subject) => ({
 						id: subject.id,
 						label: subject.title,
 					})),
-		[by, children, order, subjects],
+		[chapters, children, order, screenplay, subjects],
 	);
 
 	/**
@@ -674,7 +678,7 @@ export default function Timeline({
 							side.hidden === null
 								? "Every scene shows in this view"
 								: choices.length === 0
-									? by === null
+									? !chapters
 										? `This project has no ${side.label.toLowerCase()} pages`
 										: `This book has no ${labelOf(shown).toLowerCase()}`
 									: undefined

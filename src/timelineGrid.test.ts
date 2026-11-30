@@ -3,8 +3,8 @@ import type { Mentionable } from "./lib/mentions";
 import { runsOf } from "./runs";
 import {
 	chainOf,
+	chaptersOf,
 	dropAt,
-	foldersOf,
 	gapAt,
 	hue,
 	markerAt,
@@ -13,7 +13,7 @@ import {
 	stepped,
 	stretchesOf,
 	subjectsOf,
-	type FolderRow,
+	type ChapterRow,
 	type TimelineRow,
 } from "./timelineGrid";
 import type { FolderKind, TreeNode } from "./types";
@@ -336,11 +336,15 @@ function folder(
 	};
 }
 
-function shown(rows: FolderRow[]) {
-	return rows.map((row) => [row.id, row.label, [...row.scenes]]);
+// A heading reads "# Part", a chapter under it "  Chapter".
+function shown(rows: ChapterRow[]) {
+	return rows.map((row) => [
+		`${row.heading ? "# " : ""}${row.depth === 1 ? "  " : ""}${row.label}`,
+		[...row.scenes],
+	]);
 }
 
-describe("rows by part and chapter", () => {
+describe("rows by chapter", () => {
 	// A prologue chapter, then Part One with a chapter folder and a chapter
 	// that is one document, then Part Two, then the back matter.
 	const novel = [
@@ -357,34 +361,70 @@ describe("rows by part and chapter", () => {
 	];
 	const order = ["h1", "p1", "f1", "Tide", "f2"];
 
-	test("parts, with what sits outside every part last", () => {
-		expect(shown(foldersOf(novel, order, "parts"))).toEqual([
-			["Part One", "Part One", ["f1", "f2", "Tide"]],
-			["Part Two", "Part Two", ["h1"]],
-			[null, "", ["p1"]],
+	test("chapters under their part's heading, a loose one where it sits", () => {
+		expect(shown(chaptersOf(novel, order, false))).toEqual([
+			["Prologue", ["p1"]],
+			["# Part One", []],
+			["  Ferry", ["f1", "f2"]],
+			["  Tide", ["Tide"]],
+			["# Part Two", []],
+			["  Harbour", ["h1"]],
 		]);
 	});
 
-	test("chapters, labelled with their part, a lone document its own", () => {
-		expect(shown(foldersOf(novel, order, "chapters"))).toEqual([
-			["Prologue", "Prologue", ["p1"]],
-			["Ferry", "Part One · Ferry", ["f1", "f2"]],
-			["Tide", "Part One · Tide", ["Tide"]],
-			["Harbour", "Part Two · Harbour", ["h1"]],
+	test("a hidden part takes its chapters", () => {
+		expect(
+			shown(chaptersOf(novel, order, false, new Set(["Part One"]))),
+		).toEqual([
+			["Prologue", ["p1"]],
+			["# Part Two", []],
+			["  Harbour", ["h1"]],
 		]);
 	});
 
-	test("a screenplay's scene outside any act", () => {
+	test("a hidden chapter leaves its part", () => {
+		expect(
+			shown(chaptersOf(novel, order, false, new Set(["Ferry"]))),
+		).toEqual([
+			["Prologue", ["p1"]],
+			["# Part One", []],
+			["  Tide", ["Tide"]],
+			["# Part Two", []],
+			["  Harbour", ["h1"]],
+		]);
+	});
+
+	test("a part with no chapter left has no heading", () => {
+		expect(
+			shown(chaptersOf(novel, ["f1", "h1"], false, new Set(["Ferry"]))),
+		).toEqual([
+			["# Part Two", []],
+			["  Harbour", ["h1"]],
+		]);
+	});
+
+	test("a novel with no parts is flat", () => {
+		const flat = [
+			folder("One", "chapter", [leaf("o1")]),
+			folder("Two", "chapter", [leaf("t1")]),
+		];
+		expect(shown(chaptersOf(flat, ["t1", "o1"], false))).toEqual([
+			["One", ["o1"]],
+			["Two", ["t1"]],
+		]);
+	});
+
+	test("a screenplay's acts are flat, with a scene outside any act last", () => {
 		const script = [
 			leaf("cold open"),
 			folder("Act One", "part", [leaf("s1"), leaf("s2")]),
 		];
-		expect(
-			shown(foldersOf(script, ["s1", "cold open", "s2"], "parts")),
-		).toEqual([
-			["Act One", "Act One", ["s1", "s2"]],
-			[null, "", ["cold open"]],
+		const rows = chaptersOf(script, ["s1", "cold open", "s2"], true);
+		expect(shown(rows)).toEqual([
+			["Act One", ["s1", "s2"]],
+			["", ["cold open"]],
 		]);
+		expect(rows[1].id).toBeNull();
 	});
 
 	test("a story's chapters and loose scenes", () => {
@@ -392,17 +432,10 @@ describe("rows by part and chapter", () => {
 			folder("Arrival", "chapter", [leaf("a1")]),
 			leaf("Interlude"),
 		];
-		expect(
-			shown(foldersOf(story, ["Interlude", "a1"], "chapters")),
-		).toEqual([
-			["Arrival", "Arrival", ["a1"]],
-			["Interlude", "Interlude", ["Interlude"]],
+		expect(shown(chaptersOf(story, ["Interlude", "a1"], false))).toEqual([
+			["Arrival", ["a1"]],
+			["Interlude", ["Interlude"]],
 		]);
-	});
-
-	test("a hidden row and an empty one are left out", () => {
-		const rows = foldersOf(novel, ["f1"], "chapters", new Set(["Ferry"]));
-		expect(rows).toEqual([]);
 	});
 });
 

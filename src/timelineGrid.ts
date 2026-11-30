@@ -247,31 +247,38 @@ export function childrenOf(nodes: TreeNode[], id: string): TreeNode[] {
 	return [];
 }
 
-/** A row of the parts or chapters view. A null id is the row of scenes in no part. */
-export type FolderRow = {
+/**
+ * A row of the chapters view. A heading is a part, which holds no scenes of
+ * its own, with its chapters one step in below it. A null id is the row of a
+ * screenplay's scenes in no act.
+ */
+export type ChapterRow = {
 	id: string | null;
 	label: string;
 	scenes: Set<string>;
+	depth: 0 | 1;
+	heading: boolean;
 };
 
 /**
- * The rows for the parts or the chapters under the timeline's folder, in
- * binder order, each holding the scenes below it that `order` draws. A row
- * with none is left out, and so is a `hidden` one.
+ * The rows for the chapters under the timeline's folder, in binder order, each
+ * holding the scenes below it that `order` draws. A row with none is left out,
+ * and so is a `hidden` one. A hidden part takes its chapters with it, and a
+ * part with no chapter left has no heading.
  *
- * A chapter inside a part is labelled with both. A document sitting straight
- * in a part or in the folder is a chapter of its own. In the parts view,
- * whatever sits outside every part goes in one last row with a null id.
- * Front and back matter are not the story, so they have no row.
+ * A document sitting straight in a part or in the folder is a chapter of its
+ * own. A screenplay's acts are flat rows, and whatever sits outside every act
+ * goes in one last row with a null id. Front and back matter are not the
+ * story, so they have no row.
  */
-export function foldersOf(
+export function chaptersOf(
 	nodes: TreeNode[],
 	order: readonly string[],
-	by: "parts" | "chapters",
+	screenplay: boolean,
 	hidden: ReadonlySet<string> = new Set(),
-): FolderRow[] {
+): ChapterRow[] {
 	const drawn = new Set(order);
-	const rows: FolderRow[] = [];
+	const rows: ChapterRow[] = [];
 	const loose = new Set<string>();
 
 	function scenesIn(node: TreeNode, into = new Set<string>()): Set<string> {
@@ -283,43 +290,58 @@ export function foldersOf(
 		return into;
 	}
 
-	function add(id: string, label: string, scenes: Set<string>) {
-		if (scenes.size > 0 && !hidden.has(id)) {
-			rows.push({ id, label, scenes });
-		}
-	}
-
-	function chapters(nodes: TreeNode[], part: string | null) {
-		for (const node of nodes) {
-			const name = node.node === "folder" ? node.name : node.title;
-			add(
-				node.id,
-				part === null ? name : `${part} · ${name}`,
-				scenesIn(node),
-			);
-		}
+	function chapter(node: TreeNode, depth: 0 | 1): ChapterRow[] {
+		const scenes = scenesIn(node);
+		return scenes.size === 0 || hidden.has(node.id)
+			? []
+			: [
+					{
+						id: node.id,
+						label: node.node === "folder" ? node.name : node.title,
+						scenes,
+						depth,
+						heading: false,
+					},
+				];
 	}
 
 	for (const node of nodes) {
 		if (node.node === "folder" && isMatter(node.kind)) {
 			continue;
 		}
-		const part = node.node === "folder" && node.kind === "part";
-		if (by === "parts") {
-			if (part) {
-				add(node.id, node.name, scenesIn(node));
-			} else {
+		if (node.node !== "folder" || node.kind !== "part") {
+			if (screenplay) {
 				scenesIn(node, loose);
+			} else {
+				rows.push(...chapter(node, 0));
 			}
-		} else if (part) {
-			chapters(node.children, node.name);
-		} else {
-			chapters([node], null);
+		} else if (screenplay) {
+			rows.push(...chapter(node, 0));
+		} else if (!hidden.has(node.id)) {
+			const under = node.children.flatMap((child) => chapter(child, 1));
+			if (under.length > 0) {
+				rows.push(
+					{
+						id: node.id,
+						label: node.name,
+						scenes: new Set(),
+						depth: 0,
+						heading: true,
+					},
+					...under,
+				);
+			}
 		}
 	}
 
 	if (loose.size > 0) {
-		rows.push({ id: null, label: "", scenes: loose });
+		rows.push({
+			id: null,
+			label: "",
+			scenes: loose,
+			depth: 0,
+			heading: false,
+		});
 	}
 	return rows;
 }
