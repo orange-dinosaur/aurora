@@ -248,11 +248,13 @@ pub struct Workspace {
 /// What the timeline's rows are, and which subjects the writer took off it.
 /// Hidden ids are kept per switch, so flipping to locations and back keeps
 /// the characters the writer had hidden.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
-#[serde(default, rename_all = "camelCase")]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct TimelineView {
 	pub rows: TimelineRows,
+	/// How the scenes view groups its scenes.
+	pub level: SceneLevel,
 	pub hidden_characters: Vec<Uuid>,
 	pub hidden_locations: Vec<Uuid>,
 	/// Parts, chapter folders, and documents that are a chapter on their own.
@@ -266,12 +268,85 @@ pub enum TimelineRows {
 	#[default]
 	Characters,
 	Locations,
-	/// One row with every scene once, in story order.
+	/// The scenes, grouped at the view's level.
 	Scenes,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum SceneLevel {
+	/// One row with every scene once, in story order.
+	#[default]
+	Row,
+	/// A row per part, which a screenplay never offers.
+	Part,
 	/// A row per chapter under its part's heading, or per act in a screenplay.
-	/// Parts were once a view of their own.
+	Chapter,
+}
+
+/// A timeline view as stored, including the chapters and parts views it once
+/// had, which now read as the scenes view grouped by chapter.
+#[derive(Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct StoredView {
+	rows: StoredRows,
+	level: SceneLevel,
+	hidden_characters: Vec<Uuid>,
+	hidden_locations: Vec<Uuid>,
+	hidden_chapters: Vec<Uuid>,
+}
+
+impl Default for StoredView {
+	fn default() -> Self {
+		let fresh = TimelineView::default();
+		Self {
+			rows: StoredRows::Now(fresh.rows),
+			level: fresh.level,
+			hidden_characters: fresh.hidden_characters,
+			hidden_locations: fresh.hidden_locations,
+			hidden_chapters: fresh.hidden_chapters,
+		}
+	}
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum StoredRows {
+	Now(TimelineRows),
+	Old(OldRows),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum OldRows {
 	#[serde(alias = "parts")]
 	Chapters,
+}
+
+// Read through `StoredView` by hand: ts-rs warns on `serde(from)`.
+impl<'de> Deserialize<'de> for TimelineView {
+	fn deserialize<D: serde::Deserializer<'de>>(
+		deserializer: D,
+	) -> std::result::Result<Self, D::Error> {
+		StoredView::deserialize(deserializer).map(Self::from)
+	}
+}
+
+impl From<StoredView> for TimelineView {
+	fn from(stored: StoredView) -> Self {
+		let (rows, level) = match stored.rows {
+			StoredRows::Now(rows) => (rows, stored.level),
+			StoredRows::Old(OldRows::Chapters) => (TimelineRows::Scenes, SceneLevel::Chapter),
+		};
+		Self {
+			rows,
+			level,
+			hidden_characters: stored.hidden_characters,
+			hidden_locations: stored.hidden_locations,
+			hidden_chapters: stored.hidden_chapters,
+		}
+	}
 }
 
 /// The tab on the side of a split the writer was not in.
@@ -1146,7 +1221,8 @@ mod tests {
 		let ithaca = PathBuf::from("/writing/Ithaca");
 		let rooks = PathBuf::from("/writing/Rooks");
 		let view = TimelineView {
-			rows: TimelineRows::Chapters,
+			rows: TimelineRows::Scenes,
+			level: SceneLevel::Part,
 			hidden_characters: vec![Uuid::new_v4()],
 			hidden_locations: vec![Uuid::new_v4(), Uuid::new_v4()],
 			hidden_chapters: vec![Uuid::new_v4(), Uuid::new_v4()],
@@ -1193,23 +1269,36 @@ mod tests {
 		.unwrap();
 
 		assert_eq!(view.rows, TimelineRows::Locations);
+		assert_eq!(view.level, SceneLevel::Row);
 		assert!(view.hidden_chapters.is_empty());
 		assert_eq!(
-			serde_json::to_value(TimelineRows::Chapters).unwrap(),
-			"chapters"
+			serde_json::to_value(SceneLevel::Chapter).unwrap(),
+			"chapter"
 		);
 	}
 
 	#[test]
-	fn a_stored_parts_view_reads_as_chapters() {
-		let view: TimelineView = serde_json::from_value(serde_json::json!({
-			"rows": "parts",
-			"hiddenParts": [Uuid::new_v4()],
-		}))
-		.unwrap();
+	fn a_stored_chapters_or_parts_view_reads_as_scenes_by_chapter() {
+		let hidden = Uuid::new_v4();
+		for rows in ["chapters", "parts"] {
+			let view: TimelineView = serde_json::from_value(serde_json::json!({
+				"rows": rows,
+				"hiddenChapters": [hidden],
+				"hiddenParts": [Uuid::new_v4()],
+			}))
+			.unwrap();
 
-		assert_eq!(view.rows, TimelineRows::Chapters);
-		assert!(view.hidden_chapters.is_empty());
+			assert_eq!(view.rows, TimelineRows::Scenes, "{rows}");
+			assert_eq!(view.level, SceneLevel::Chapter, "{rows}");
+			assert_eq!(view.hidden_chapters, [hidden], "{rows}");
+		}
+	}
+
+	#[test]
+	fn a_view_with_an_unknown_rows_value_does_not_read() {
+		let read: serde_json::Result<TimelineView> =
+			serde_json::from_value(serde_json::json!({ "rows": "acts" }));
+		assert!(read.is_err());
 	}
 
 	#[test]

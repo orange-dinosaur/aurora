@@ -107,6 +107,7 @@ const HINTS = {
 
 const FRESH: TimelineView = {
 	rows: "characters",
+	level: "row",
 	hiddenCharacters: [],
 	hiddenLocations: [],
 	hiddenChapters: [],
@@ -126,23 +127,17 @@ const SIDES = {
 		none: "Nowhere",
 		hidden: "hiddenLocations",
 	},
-	// One row of every scene, so nothing to read rows from or hide.
+	// Grouped by the binder, not by subject. Only a screenplay's acts have a
+	// row of none.
 	scenes: {
 		section: null,
 		label: "Scenes",
-		none: "Scenes",
-		hidden: null,
-	},
-	// A screenplay calls them acts, and only it has a row of none.
-	chapters: {
-		section: null,
-		label: "Chapters",
 		none: "No act",
 		hidden: "hiddenChapters",
 	},
 } as const;
 
-const ROWS = ["characters", "locations", "scenes", "chapters"] as const;
+const ROWS = ["characters", "locations", "scenes"] as const;
 
 type Rows = (typeof ROWS)[number];
 
@@ -160,8 +155,6 @@ type Drawn = {
 	/** A part, which names its chapters and holds no blocks. */
 	heading?: boolean;
 };
-
-const NONE_HIDDEN: string[] = [];
 
 export default function Timeline({
 	root,
@@ -284,11 +277,9 @@ export default function Timeline({
 	);
 	const shown: Rows = view.rows;
 	const side = SIDES[shown];
-	const labelOf = (rows: Rows) =>
-		screenplay && rows === "chapters" ? "Acts" : SIDES[rows].label;
 	const none = side.none;
-	const chapters = shown === "chapters";
-	const hidden = side.hidden === null ? NONE_HIDDEN : view[side.hidden];
+	const chapters = shown === "scenes" && view.level !== "row";
+	const hidden = view[side.hidden];
 	const scenes = read.kind === "ready" ? read.laid.scenes : [];
 	const markers = read.kind === "ready" ? read.laid.markers : [];
 	const order = useMemo(() => scenes.map((scene) => scene.id), [scenes]);
@@ -543,9 +534,6 @@ export default function Timeline({
 	}
 
 	function toggle(id: string) {
-		if (side.hidden === null) {
-			return;
-		}
 		change({
 			...view,
 			[side.hidden]: hidden.includes(id)
@@ -660,12 +648,12 @@ export default function Timeline({
 								aria-pressed={shown === rows}
 								onClick={() => change({ ...view, rows })}
 							>
-								{labelOf(rows)}
+								{SIDES[rows].label}
 							</button>
 						))}
 					</div>
 					<Menu
-						label={`Which ${labelOf(shown).toLowerCase()} show`}
+						label={`Which ${side.label.toLowerCase()} show`}
 						text="Show"
 						icon="chevron-down"
 						trailing
@@ -673,12 +661,12 @@ export default function Timeline({
 						className="timeline__show"
 						disabled={choices.length === 0}
 						title={
-							side.hidden === null
+							side.section === null && !chapters
 								? "Every scene shows in this view"
 								: choices.length === 0
 									? !chapters
 										? `This project has no ${side.label.toLowerCase()} pages`
-										: `This book has no ${labelOf(shown).toLowerCase()}`
+										: `This book has no ${screenplay ? "acts" : "chapters"}`
 									: undefined
 						}
 					>
