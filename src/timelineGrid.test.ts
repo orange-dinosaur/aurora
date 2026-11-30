@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import type { Mentionable } from "./lib/mentions";
 import { runsOf } from "./runs";
 import {
-	chainOf,
 	chaptersOf,
 	dropAt,
 	gapAt,
@@ -152,50 +151,46 @@ describe("dropping a scene", () => {
 	const order = ["a", "b", "c", "d"];
 
 	test("a drop lands in the nearest gap, after the scene on its left", () => {
-		expect(dropAt(260, 100, order, "a", {})).toEqual({
+		expect(dropAt(260, 100, order, "a")).toEqual({
 			gap: 3,
 			place: { after: "c" },
 			before: "d",
+			release: "first",
 		});
-		expect(dropAt(140, 100, order, "d", {})).toEqual({
+		expect(dropAt(140, 100, order, "d")).toEqual({
 			gap: 1,
 			place: { after: "a" },
 			before: "b",
+			release: { after: "c" },
 		});
 	});
 
 	test("a drop before the first scene puts it first", () => {
-		expect(dropAt(-40, 100, order, "c", {})).toEqual({
+		expect(dropAt(-40, 100, order, "c")).toEqual({
 			gap: 0,
 			place: "first",
 			before: "a",
+			release: { after: "b" },
 		});
 	});
 
 	test("a drop past the last scene has nothing on its right", () => {
-		expect(dropAt(900, 100, order, "a", {})).toEqual({
+		expect(dropAt(900, 100, order, "a")).toEqual({
 			gap: 4,
 			place: { after: "d" },
 			before: null,
+			release: "first",
 		});
 	});
 
 	test("either side of the scene itself is no drop", () => {
-		expect(dropAt(100, 100, order, "b", {})).toBeNull();
-		expect(dropAt(200, 100, order, "b", {})).toBeNull();
+		expect(dropAt(100, 100, order, "b")).toBeNull();
+		expect(dropAt(200, 100, order, "b")).toBeNull();
 	});
 
-	test("no gap inside the scene's chain of followers", () => {
-		const placed = { c: { after: "b" }, d: { after: "c" } };
-
-		expect([...chainOf("b", placed)]).toEqual(["b", "c", "d"]);
-		expect(dropAt(300, 100, order, "b", placed)).toBeNull();
-		expect(dropAt(400, 100, order, "b", placed)).toBeNull();
-		expect(dropAt(0, 100, order, "b", placed)?.place).toBe("first");
-	});
-
-	test("a scene placed first is no follower", () => {
-		expect([...chainOf("a", { b: "first" })]).toEqual(["a"]);
+	test("any other gap takes the drop, the one past its neighbour too", () => {
+		expect(dropAt(300, 100, order, "b")?.place).toEqual({ after: "c" });
+		expect(dropAt(0, 100, order, "c")?.place).toBe("first");
 	});
 });
 
@@ -257,49 +252,34 @@ describe("moving a scene without a drag", () => {
 	const order = ["a", "b", "c", "d"];
 
 	test("one step lands the gap past the neighbour, as a drop there would", () => {
-		expect(stepped(order, "c", {}, -1)).toEqual({
+		expect(stepped(order, "c", -1)).toEqual({
 			gap: 1,
 			place: { after: "a" },
 			before: "b",
+			release: { after: "b" },
 		});
-		expect(stepped(order, "b", {}, 1)).toEqual({
+		expect(stepped(order, "b", 1)).toEqual({
 			gap: 3,
 			place: { after: "c" },
 			before: "d",
+			release: { after: "a" },
 		});
 	});
 
 	test("the first scene steps to first and the last to the end", () => {
-		expect(stepped(order, "b", {}, -1)?.place).toBe("first");
-		expect(stepped(order, "c", {}, 1)).toEqual({
+		expect(stepped(order, "b", -1)?.place).toBe("first");
+		expect(stepped(order, "c", 1)).toEqual({
 			gap: 4,
 			place: { after: "d" },
 			before: null,
+			release: { after: "b" },
 		});
 	});
 
 	test("nothing further at either end", () => {
-		expect(stepped(order, "a", {}, -1)).toBeNull();
-		expect(stepped(order, "d", {}, 1)).toBeNull();
-		expect(stepped(order, "zz", {}, 1)).toBeNull();
-	});
-
-	test("a later step goes past the scene's own followers", () => {
-		const placed = { c: { after: "b" } };
-
-		expect(stepped(order, "b", placed, 1)).toEqual({
-			gap: 4,
-			place: { after: "d" },
-			before: null,
-		});
-		expect(
-			stepped(
-				order,
-				"a",
-				{ b: { after: "a" }, d: { after: "c" }, ...placed },
-				1,
-			),
-		).toBeNull();
+		expect(stepped(order, "a", -1)).toBeNull();
+		expect(stepped(order, "d", 1)).toBeNull();
+		expect(stepped(order, "zz", 1)).toBeNull();
 	});
 });
 

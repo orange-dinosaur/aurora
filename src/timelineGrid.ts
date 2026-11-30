@@ -11,35 +11,15 @@ import { appearancesIn, type Mentionable, type Subject } from "./lib/mentions";
 /**
  * Where a dragged scene would go: the gap it lands in, counted from the gap
  * before the first scene, the place `place_scene` stores, and the scene on its
- * right, if any.
+ * right, if any. `release` is the spot it leaves, which the scenes placed
+ * after it take so that they stay where they are.
  */
-export type Drop = { gap: number; place: Place; before: string | null };
-
-/**
- * The scene and every scene placed after it, directly or down a chain. They
- * travel together, so a drop after any of them would make a loop.
- */
-export function chainOf(
-	scene: string,
-	placed: Partial<Record<string, Place>>,
-): Set<string> {
-	const chain = new Set([scene]);
-	let grew = true;
-	while (grew) {
-		grew = false;
-		for (const [id, place] of Object.entries(placed)) {
-			if (
-				typeof place === "object" &&
-				chain.has(place.after) &&
-				!chain.has(id)
-			) {
-				chain.add(id);
-				grew = true;
-			}
-		}
-	}
-	return chain;
-}
+export type Drop = {
+	gap: number;
+	place: Place;
+	before: string | null;
+	release: Place;
+};
 
 /**
  * The gap nearest `x` pixels right of the first scene's left edge, with
@@ -87,45 +67,32 @@ export function markerAt(
 
 /**
  * Where `moving` lands when let go `x` pixels right of the first scene's left
- * edge, with columns `pitch` apart. The nearest gap wins. Null for a gap that
- * leaves the scene where it is or falls inside its own chain.
+ * edge, with columns `pitch` apart. The nearest gap wins. Null for either gap
+ * beside the scene, which would leave it where it is.
  */
 export function dropAt(
 	x: number,
 	pitch: number,
 	order: string[],
 	moving: string,
-	placed: Partial<Record<string, Place>>,
 ): Drop | null {
-	return dropIn(gapAt(x, pitch, order.length), order, moving, placed);
+	return dropIn(gapAt(x, pitch, order.length), order, moving);
 }
 
 /**
- * Where `moving` lands one step earlier (-1) or later (1) without a drag: the
- * nearest gap that way a drop would accept, so a scene steps over its own
- * followers. Null at either end.
+ * Where `moving` lands one step earlier (-1) or later (1) without a drag,
+ * past the scene beside it. Null at either end.
  */
 export function stepped(
 	order: string[],
 	moving: string,
-	placed: Partial<Record<string, Place>>,
 	step: -1 | 1,
 ): Drop | null {
 	const at = order.indexOf(moving);
-	if (at === -1) {
-		return null;
-	}
-	for (
-		let gap = step < 0 ? at - 1 : at + 2;
-		gap >= 0 && gap <= order.length;
-		gap += step
-	) {
-		const drop = dropIn(gap, order, moving, placed);
-		if (drop !== null) {
-			return drop;
-		}
-	}
-	return null;
+	const gap = step < 0 ? at - 1 : at + 2;
+	return at === -1 || gap < 0 || gap > order.length
+		? null
+		: dropIn(gap, order, moving);
 }
 
 /**
@@ -147,23 +114,17 @@ export function hue(index: number): number {
 	return (index % 5) + 1;
 }
 
-function dropIn(
-	gap: number,
-	order: string[],
-	moving: string,
-	placed: Partial<Record<string, Place>>,
-): Drop | null {
-	const left = gap === 0 ? null : order[gap - 1];
-	if (
-		order[gap] === moving ||
-		(left !== null && chainOf(moving, placed).has(left))
-	) {
+function dropIn(gap: number, order: string[], moving: string): Drop | null {
+	const at = order.indexOf(moving);
+	if (gap === at || gap === at + 1) {
 		return null;
 	}
+	const left = gap === 0 ? null : order[gap - 1];
 	return {
 		gap,
 		place: left === null ? "first" : { after: left },
 		before: order[gap] ?? null,
+		release: at <= 0 ? "first" : { after: order[at - 1] },
 	};
 }
 

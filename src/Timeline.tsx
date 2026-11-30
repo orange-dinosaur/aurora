@@ -46,6 +46,7 @@ import {
 	subjectsOf,
 	childrenOf,
 	chaptersOf,
+	type Drop,
 } from "./timelineGrid";
 import { automatic, coloursOf, swatchVar } from "./swatches";
 import type { FolderRef } from "./tree";
@@ -392,26 +393,10 @@ export default function Timeline({
 		const x = event.clientX - at.start;
 		const landing = ((): { gap: number; call: Call } | null => {
 			if (dragging.kind === "scene") {
-				const drop = dropAt(
-					x,
-					at.pitch,
-					order,
-					dragging.id,
-					read.laid.placed,
-				);
+				const drop = dropAt(x, at.pitch, order, dragging.id);
 				return drop === null
 					? null
-					: {
-							gap: drop.gap,
-							call: [
-								"place_scene",
-								{
-									id: dragging.id,
-									place: drop.place,
-									before: drop.before,
-								},
-							],
-						};
+					: { gap: drop.gap, call: placing(dragging.id, drop) };
 			}
 			const gap = gapAt(x, at.pitch, order.length);
 			const before = markerAt(gap, order, stretches);
@@ -463,15 +448,15 @@ export default function Timeline({
 		}
 	}
 
+	/** The command that puts a scene where `drop` says. */
+	function placing(id: string, { place, before, release }: Drop): Call {
+		return ["place_scene", { id, place, before, release }];
+	}
+
 	/** The command that moves a scene one step, or null at an end. */
 	function sceneStep(id: string, step: -1 | 1): Call | null {
-		const drop =
-			read.kind === "ready"
-				? stepped(order, id, read.laid.placed, step)
-				: null;
-		return drop === null
-			? null
-			: ["place_scene", { id, place: drop.place, before: drop.before }];
+		const drop = stepped(order, id, step);
+		return drop === null ? null : placing(id, drop);
 	}
 
 	function markerStep(id: string, step: -1 | 1): Call | null {
