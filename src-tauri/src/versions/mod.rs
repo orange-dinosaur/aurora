@@ -2625,6 +2625,34 @@ mod tests {
 	}
 
 	#[test]
+	fn a_colour_merges_and_a_clash_keeps_ours() {
+		use crate::document::set_document_colour;
+		use crate::tree::Swatch;
+
+		let (_parent, root, seeded, ..) = novel();
+		let manuscript = placed(&root, seeded).0.unwrap();
+		let other = create_document(root.clone(), manuscript, "Other".to_owned())
+			.unwrap()
+			.id;
+		let colour = |id: Uuid| match tree::find(&read_manifest(&root).unwrap().nodes, id) {
+			Some(Node::Document { colour, .. }) => *colour,
+			_ => panic!("no document"),
+		};
+		let conflicts = diverged(
+			&root,
+			|| {
+				set_document_colour(root.clone(), seeded, Some(Swatch::Sky)).unwrap();
+				set_document_colour(root.clone(), other, Some(Swatch::Olive)).unwrap();
+			},
+			|| set_document_colour(root.clone(), seeded, Some(Swatch::Peach)).unwrap(),
+		);
+
+		assert_eq!(conflicts, []);
+		assert_eq!(colour(seeded), Some(Swatch::Peach));
+		assert_eq!(colour(other), Some(Swatch::Olive));
+	}
+
+	#[test]
 	fn two_new_documents_with_one_name_are_both_kept() {
 		let (_parent, root, _, here, _) = novel();
 		let add = || {
@@ -3623,6 +3651,7 @@ mod tests {
 			takes: BTreeMap::new(),
 			chosen: None,
 			placed: None,
+			colour: None,
 		};
 		let from = vec![folder_node(
 			p,

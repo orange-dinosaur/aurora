@@ -16,7 +16,7 @@ use crate::project::{
 	remove_if_there, validate_name, write_atomic, write_json, write_manifest,
 };
 use crate::takes;
-use crate::tree::{self, Fields, FolderKind, Node};
+use crate::tree::{self, Fields, FolderKind, Node, Swatch};
 
 mod count;
 mod front;
@@ -215,6 +215,8 @@ pub enum NodeView {
 		pages: Option<f64>,
 		#[serde(rename = "inBook")]
 		in_book: bool,
+		/// The colour the writer chose for it, `null` when they have not.
+		colour: Option<Swatch>,
 	},
 }
 
@@ -712,6 +714,29 @@ pub fn set_folder_target(root: PathBuf, id: Uuid, target: Option<u32>) -> Result
 	match tree::find_mut(&mut manifest.nodes, id) {
 		Some(Node::Folder { target: aim, .. }) => *aim = target,
 		_ => return Err(Error::UnknownFolder),
+	}
+
+	write_manifest(&root, &mut manifest)?;
+	Ok(())
+}
+
+/// Gives a character, a location or a Manuscript document a colour, or takes
+/// it away with `None`. Like a target, it lives in the manifest only.
+#[tauri::command]
+pub fn set_document_colour(root: PathBuf, id: Uuid, colour: Option<Swatch>) -> Result<()> {
+	let mut manifest = editable(&root)?;
+
+	if !matches!(tree::find(&manifest.nodes, id), Some(Node::Document { .. })) {
+		return Err(Error::UnknownDocument);
+	}
+	let path = tree::path(&manifest.nodes, id).ok_or(Error::UnknownDocument)?;
+	let section = path.split('/').next().unwrap_or_default();
+	if ![MANUSCRIPT, "Characters", "Locations"].contains(&section) {
+		return Err(Error::NotColourable);
+	}
+
+	if let Some(Node::Document { colour: held, .. }) = tree::find_mut(&mut manifest.nodes, id) {
+		*held = colour;
 	}
 
 	write_manifest(&root, &mut manifest)?;
@@ -1550,6 +1575,7 @@ mod tests {
 				takes: Default::default(),
 				chosen: None,
 				placed: None,
+				colour: None,
 			},
 		);
 		write_manifest(root, &mut manifest).unwrap();
@@ -3339,6 +3365,62 @@ mod tests {
 		let renamed = rename_document(root, id, "Ithaca Falls".to_owned()).unwrap();
 
 		assert_eq!(renamed.target, Some(900));
+	}
+
+	fn colour_of(root: &Path, id: Uuid) -> Option<Swatch> {
+		match tree::find(&read_manifest(root).unwrap().nodes, id) {
+			Some(Node::Document { colour, .. }) => *colour,
+			_ => panic!("no document"),
+		}
+	}
+
+	#[test]
+	fn a_colour_is_kept_and_cleared() {
+		let parent = tempfile::tempdir().unwrap();
+		let root = create(parent.path(), "Ithaca", Format::Novel, fixed_time()).unwrap();
+		let scene = first_document(&root).id;
+		let characters = folder_id(&root, "Characters");
+		let mara = create_document(root.clone(), characters, "Mara".to_owned())
+			.unwrap()
+			.id;
+
+		set_document_colour(root.clone(), scene, Some(Swatch::Sky)).unwrap();
+		set_document_colour(root.clone(), mara, Some(Swatch::Peach)).unwrap();
+		assert_eq!(colour_of(&root, scene), Some(Swatch::Sky));
+		assert_eq!(colour_of(&root, mara), Some(Swatch::Peach));
+
+		set_document_colour(root.clone(), scene, None).unwrap();
+		assert_eq!(colour_of(&root, scene), None);
+	}
+
+	#[test]
+	fn a_colour_outside_the_story_sections_is_refused() {
+		let parent = tempfile::tempdir().unwrap();
+		let root = create(parent.path(), "Ithaca", Format::Novel, fixed_time()).unwrap();
+		let notes = folder_id(&root, "Notes");
+		let note = create_document(root.clone(), notes, "Ideas".to_owned())
+			.unwrap()
+			.id;
+
+		let err = set_document_colour(root.clone(), note, Some(Swatch::Red)).unwrap_err();
+		assert!(matches!(err, Error::NotColourable));
+		let err = set_document_colour(root.clone(), notes, Some(Swatch::Red)).unwrap_err();
+		assert!(matches!(err, Error::UnknownDocument));
+		let err = set_document_colour(root, Uuid::new_v4(), None).unwrap_err();
+		assert!(matches!(err, Error::UnknownDocument));
+	}
+
+	#[test]
+	fn a_document_without_a_colour_writes_no_key_and_still_loads() {
+		let node = Node::document("Scene 1.md");
+		let json = serde_json::to_value(&node).unwrap();
+		assert!(json.get("colour").is_none());
+		let read: Node = serde_json::from_value(json).unwrap();
+		assert_eq!(read, node);
+		assert_eq!(
+			serde_json::to_value(Swatch::Lavender).unwrap(),
+			serde_json::json!("lavender")
+		);
 	}
 
 	#[test]

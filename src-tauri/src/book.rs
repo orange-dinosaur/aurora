@@ -969,6 +969,7 @@ mod tests {
 			words: 0,
 			pages: None,
 			in_book,
+			colour: None,
 		}
 	}
 

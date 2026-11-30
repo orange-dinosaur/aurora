@@ -40,6 +40,7 @@ pub enum Error {
 	ConflictsRemain,
 	MergeUnderway,
 	NotInManuscript,
+	NotColourable,
 	TakeExists,
 	UnsupportedFormat(Format),
 	StartOutOfRange,
@@ -133,6 +134,10 @@ impl fmt::Display for Error {
 			Error::NotInManuscript => {
 				write!(f, "only a document in the Manuscript can start a take")
 			}
+			Error::NotColourable => write!(
+				f,
+				"only a character, a location or a document in the Manuscript takes a colour"
+			),
 			Error::TakeExists => write!(f, "a take of that name is already there"),
 			Error::UnsupportedFormat(format) => {
 				write!(f, "{format:?} projects cannot be created yet")
@@ -206,6 +211,7 @@ impl Error {
 			Error::ConflictsRemain => "conflictsRemain",
 			Error::MergeUnderway => "mergeUnderway",
 			Error::NotInManuscript => "notInManuscript",
+			Error::NotColourable => "notColourable",
 			Error::TakeExists => "takeExists",
 			Error::UnsupportedFormat(_) => "unsupportedFormat",
 			Error::StartOutOfRange => "startOutOfRange",

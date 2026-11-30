@@ -200,6 +200,7 @@ describe("named", () => {
 						words: 0,
 						pages: null,
 						inBook: true,
+						colour: null,
 					},
 				],
 			},

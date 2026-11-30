@@ -29,6 +29,7 @@ function document(id: string, path: string): TreeNode & ProjectDocument {
 		words: 0,
 		pages: null,
 		inBook: true,
+		colour: null,
 	};
 }
 

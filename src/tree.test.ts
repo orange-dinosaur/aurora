@@ -94,6 +94,7 @@ function document(path: string, inBook = true): TreeNode {
 		words: 0,
 		pages: null,
 		inBook,
+		colour: null,
 	};
 }
 

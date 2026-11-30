@@ -29,6 +29,7 @@ function document(path: string): TreeNode {
 		words: 0,
 		pages: null,
 		inBook: true,
+		colour: null,
 	};
 }
 

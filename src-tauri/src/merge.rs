@@ -199,7 +199,7 @@ fn details(node: &Node) -> (Map<String, Value>, Map<String, Value>) {
 		_ => Map::new(),
 	};
 	for key in [
-		"node", "id", "name", "children", "takes", "chosen", "placed",
+		"node", "id", "name", "children", "takes", "chosen", "placed", "colour",
 	] {
 		map.remove(key);
 	}
@@ -371,15 +371,28 @@ fn merge_node(
 	renamed(&mut node, name.to_owned());
 	merge_takes(&mut node, base, ours, theirs);
 	if let (
-		Node::Document { placed, .. },
-		Node::Document { placed: b, .. },
-		Node::Document { placed: o, .. },
-		Node::Document { placed: t, .. },
+		Node::Document { placed, colour, .. },
+		Node::Document {
+			placed: b,
+			colour: base_colour,
+			..
+		},
+		Node::Document {
+			placed: o,
+			colour: our_colour,
+			..
+		},
+		Node::Document {
+			placed: t,
+			colour: their_colour,
+			..
+		},
 	) = (&mut node, base, ours, theirs)
 	{
-		// Where a scene was dragged on the timeline raises no card: a clash
-		// keeps ours.
+		// Where a scene was dragged on the timeline, and its colour, raise no
+		// card: a clash keeps ours.
 		*placed = three_way(b, o, t).unwrap_or(*o);
+		*colour = three_way(base_colour, our_colour, their_colour).unwrap_or(*our_colour);
 	}
 	(parent, node)
 }

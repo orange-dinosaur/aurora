@@ -28,6 +28,7 @@ function document(title: string, trail: string[]): TreeNode {
 		words: 0,
 		pages: null,
 		inBook: true,
+		colour: null,
 	};
 }
 

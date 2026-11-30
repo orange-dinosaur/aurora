@@ -122,7 +122,33 @@ pub enum Node {
 		/// writes no key and follows the binder.
 		#[serde(default, skip_serializing_if = "Option::is_none")]
 		placed: Option<Place>,
+		/// The colour the writer chose for it. One without writes no key.
+		#[serde(default, skip_serializing_if = "Option::is_none")]
+		colour: Option<Swatch>,
 	},
+}
+
+/// A colour the writer can give a character, a location or a scene. Stored by
+/// name, so a swatch's shade can change without touching any project.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum Swatch {
+	Peach,
+	Pink,
+	Teal,
+	Blue,
+	Yellow,
+	Red,
+	Lime,
+	Green,
+	Sky,
+	Lavender,
+	Violet,
+	Sand,
+	Olive,
+	Slate,
+	Mauve,
 }
 
 /// Where a dragged scene sits in story order: first of all, or straight after
@@ -196,6 +222,7 @@ impl Node {
 			takes: BTreeMap::new(),
 			chosen: None,
 			placed: None,
+			colour: None,
 		}
 	}
 
@@ -268,6 +295,7 @@ pub fn tree_from_flat(folders: &[String], documents: &[Document]) -> Vec<Node> {
 			takes: BTreeMap::new(),
 			chosen: None,
 			placed: None,
+			colour: None,
 		});
 	}
 
@@ -574,6 +602,7 @@ mod tests {
 					takes: BTreeMap::new(),
 					chosen: None,
 					placed: None,
+					colour: None,
 				}],
 			}],
 		}];
@@ -612,6 +641,7 @@ mod tests {
 			takes: BTreeMap::new(),
 			chosen: None,
 			placed: None,
+			colour: None,
 		}
 	}
 

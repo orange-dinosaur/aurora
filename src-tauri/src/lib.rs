@@ -175,6 +175,7 @@ pub fn run() {
 			document::rename_document,
 			document::rename_folder,
 			document::set_document_target,
+			document::set_document_colour,
 			document::set_folder_target,
 			document::folder_progress,
 			document::folder_fields,

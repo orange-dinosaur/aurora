@@ -194,7 +194,11 @@ pub(super) fn views(
 				});
 			}
 			Node::Document {
-				id, name, target, ..
+				id,
+				name,
+				target,
+				colour,
+				..
 			} => {
 				let document = Document {
 					id: *id,
@@ -208,6 +212,7 @@ pub(super) fn views(
 					words: tally.words,
 					pages: pages.and_then(|pages| pages.document(&document.path)),
 					in_book: tally.in_book,
+					colour: *colour,
 				});
 			}
 		}
