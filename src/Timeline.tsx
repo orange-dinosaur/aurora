@@ -152,8 +152,12 @@ type Drawn = {
 	scenes: Set<string>;
 	/** The character or place it is about, whose colour it takes. */
 	subject: string | null;
-	/** "No one", "Nowhere", "No part" or "No act", drawn grey. */
+	/** "No one", "Nowhere", "Scenes" or "No act", drawn grey. */
 	none: boolean;
+	/** A chapter set in under its part. */
+	depth?: 0 | 1;
+	/** A part, which names its chapters and holds no blocks. */
+	heading?: boolean;
 };
 
 const NONE_HIDDEN: string[] = [];
@@ -309,6 +313,8 @@ export default function Timeline({
 				scenes: row.scenes,
 				subject: null,
 				none: row.id === null,
+				depth: row.depth,
+				heading: row.heading,
 			}));
 		}
 		if (side.section === null) {
@@ -344,11 +350,18 @@ export default function Timeline({
 						(row) =>
 							row.id === null
 								? []
-								: [{ id: row.id, label: row.label }],
+								: [
+										{
+											id: row.id,
+											label: row.label,
+											depth: row.depth,
+										},
+									],
 					)
 				: subjects.map((subject) => ({
 						id: subject.id,
 						label: subject.title,
+						depth: 0,
 					})),
 		[chapters, children, order, screenplay, subjects],
 	);
@@ -689,6 +702,7 @@ export default function Timeline({
 								<MenuItem
 									key={choice.id}
 									ticks
+									depth={choice.depth}
 									checked={!hidden.includes(choice.id)}
 									onSelect={() => toggle(choice.id)}
 								>
@@ -843,10 +857,11 @@ export default function Timeline({
 										: tinted(colourOf(row.subject))
 								}
 								data-none={row.none ? "" : undefined}
+								data-heading={row.heading ? "" : undefined}
+								data-depth={row.depth || undefined}
 							>
 								<span
 									className="timeline__label"
-									title={row.label}
 									onContextMenu={(event) => {
 										const subject = row.subject;
 										if (subject === null) {

@@ -136,15 +136,32 @@
 	align-items: center;
 	gap: var(--space-xs);
 	min-width: 0;
-	padding-right: var(--space-sm);
+	padding: 6px var(--space-sm) 6px 0;
 	border-bottom: var(--hairline);
 	font: var(--text-ui-strong);
 }
 
+/* A long name runs onto more lines and the row grows with it. */
 .timeline__label > span {
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* A part names the chapters below it and holds no blocks. */
+[data-heading] > .timeline__label {
+	padding-top: var(--space-sm);
+	font: var(--text-caption);
+	font-weight: 600;
+	color: var(--text-dim);
+}
+
+[data-heading] > .timeline__lane {
+	min-height: 0;
+	padding: 0;
+}
+
+[data-depth="1"] > .timeline__label {
+	padding-left: var(--space-md);
 }
 
 /* The row's colour, beside its name and in a scene's card. */
