@@ -4,6 +4,7 @@
 
 import type { Marker } from "./bindings/Marker";
 import type { Place } from "./bindings/Place";
+import type { SceneLevel } from "./bindings/SceneLevel";
 import { isMatter } from "./kinds";
 import type { TreeNode } from "./types";
 import { appearancesIn, type Mentionable, type Subject } from "./lib/mentions";
@@ -305,4 +306,37 @@ export function chaptersOf(
 		});
 	}
 	return rows;
+}
+
+/**
+ * The chapter rows folded to a scene level. By part, each part's heading and
+ * chapters become one row; a chapter outside any part stays as it is. One row
+ * holds every scene, with an empty id and label.
+ */
+export function levelOf(rows: ChapterRow[], level: SceneLevel): ChapterRow[] {
+	if (level === "chapter") {
+		return rows;
+	}
+	if (level === "row") {
+		const scenes = new Set(rows.flatMap((row) => [...row.scenes]));
+		return [{ id: "", label: "", scenes, depth: 0, heading: false }];
+	}
+	const folded: ChapterRow[] = [];
+	for (const row of rows) {
+		if (row.heading) {
+			folded.push({ ...row, scenes: new Set(), heading: false });
+		} else if (row.depth === 1) {
+			row.scenes.forEach((id) =>
+				folded[folded.length - 1].scenes.add(id),
+			);
+		} else {
+			folded.push(row);
+		}
+	}
+	return folded;
+}
+
+/** Whether the story has a part folder at its top level. */
+export function hasParts(nodes: TreeNode[]): boolean {
+	return nodes.some((node) => node.node === "folder" && node.kind === "part");
 }

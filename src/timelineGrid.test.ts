@@ -5,7 +5,9 @@ import {
 	chaptersOf,
 	dropAt,
 	gapAt,
+	hasParts,
 	hue,
+	levelOf,
 	markerAt,
 	markerStepped,
 	rowsOf,
@@ -16,6 +18,7 @@ import {
 	type TimelineRow,
 } from "./timelineGrid";
 import type { FolderKind, TreeNode } from "./types";
+import type { SceneLevel } from "./bindings/SceneLevel";
 
 function page(section: string, title: string, ...names: string[]): Mentionable {
 	return {
@@ -416,6 +419,93 @@ describe("rows by chapter", () => {
 			["Arrival", ["a1"]],
 			["Interlude", ["Interlude"]],
 		]);
+	});
+
+	describe("at each level", () => {
+		const at = (level: SceneLevel, hidden?: Set<string>) =>
+			levelOf(chaptersOf(novel, order, false, hidden), level);
+
+		test("by chapter, the rows are unchanged", () => {
+			const rows = chaptersOf(novel, order, false);
+			expect(levelOf(rows, "chapter")).toEqual(rows);
+		});
+
+		test("by part, a part's chapters fold into one row", () => {
+			const rows = at("part");
+			expect(shown(rows)).toEqual([
+				["Prologue", ["p1"]],
+				["Part One", ["f1", "f2", "Tide"]],
+				["Part Two", ["h1"]],
+			]);
+			expect(rows.map((row) => row.id)).toEqual([
+				"Prologue",
+				"Part One",
+				"Part Two",
+			]);
+		});
+
+		test("by part, a hidden chapter keeps its part's other scenes", () => {
+			expect(shown(at("part", new Set(["Ferry"])))).toEqual([
+				["Prologue", ["p1"]],
+				["Part One", ["Tide"]],
+				["Part Two", ["h1"]],
+			]);
+		});
+
+		test("by part, a hidden part has no row", () => {
+			expect(shown(at("part", new Set(["Part One"])))).toEqual([
+				["Prologue", ["p1"]],
+				["Part Two", ["h1"]],
+			]);
+		});
+
+		test("one row holds every scene", () => {
+			const rows = at("row");
+			expect(shown(rows)).toEqual([
+				["", ["p1", "f1", "f2", "Tide", "h1"]],
+			]);
+			expect(rows[0].id).toBe("");
+		});
+
+		test("one row leaves out a hidden chapter's scenes", () => {
+			expect(shown(at("row", new Set(["Ferry"])))).toEqual([
+				["", ["p1", "Tide", "h1"]],
+			]);
+		});
+
+		test("a screenplay's acts stay flat by part, and fold into one row", () => {
+			const script = [
+				leaf("cold open"),
+				folder("Act One", "part", [leaf("s1"), leaf("s2")]),
+			];
+			const rows = chaptersOf(script, ["s1", "cold open", "s2"], true);
+			expect(levelOf(rows, "chapter")).toEqual(rows);
+			expect(levelOf(rows, "part")).toEqual(rows);
+			expect(shown(levelOf(rows, "row"))).toEqual([
+				["", ["s1", "s2", "cold open"]],
+			]);
+		});
+	});
+});
+
+describe("whether a story has parts", () => {
+	test("a part folder at the top counts", () => {
+		expect(
+			hasParts([folder("Part One", "part", [leaf("a")]), leaf("b")]),
+		).toBe(true);
+	});
+
+	test("chapters alone do not", () => {
+		expect(hasParts([folder("One", "chapter", [leaf("a")])])).toBe(false);
+	});
+
+	test("front and back matter do not", () => {
+		expect(
+			hasParts([
+				folder("Front", "front-matter", [leaf("a")]),
+				folder("Back", "back-matter", [leaf("b")]),
+			]),
+		).toBe(false);
 	});
 });
 
