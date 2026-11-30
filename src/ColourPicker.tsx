@@ -14,12 +14,17 @@ export type Colouring = {
 	onChoose: (colour: Swatch | null) => void;
 };
 
+/**
+ * With `onBack` it heads a menu it opened inside, as Move to does. Without,
+ * it is the whole menu, and a line says whose colour it is.
+ */
 export default function ColourPicker({
 	current,
 	without,
 	onChoose,
 	onBack,
-}: Colouring & { onBack: () => void }) {
+	of,
+}: Colouring & { onBack?: () => void; of?: string }) {
 	const back = useRef<HTMLButtonElement>(null);
 
 	useEffect(() => {
@@ -28,15 +33,19 @@ export default function ColourPicker({
 
 	return (
 		<>
-			<button
-				ref={back}
-				type="button"
-				className="menu__item menu__back"
-				onClick={onBack}
-			>
-				<Icon name="chevron-left" />
-				Colour
-			</button>
+			{onBack === undefined ? (
+				<p className="menu__note">Colour of {of}</p>
+			) : (
+				<button
+					ref={back}
+					type="button"
+					className="menu__item menu__back"
+					onClick={onBack}
+				>
+					<Icon name="chevron-left" />
+					Colour
+				</button>
+			)}
 			<div className="swatches">
 				{SWATCHES.map((swatch) => (
 					<button

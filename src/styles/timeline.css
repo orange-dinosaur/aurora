@@ -429,6 +429,11 @@
 	outline-offset: 2px;
 }
 
+/* Colour… sits beside Open, the count alone on the left. */
+.timeline__card-foot .timeline__move {
+	margin-left: auto;
+}
+
 .timeline__card-foot {
 	display: flex;
 	align-items: center;

@@ -16,7 +16,6 @@ import type { Swatch } from "./bindings/Swatch";
 import type { Timeline as Laid } from "./bindings/Timeline";
 import type { TimelineView } from "./bindings/TimelineView";
 import { useCorpus } from "./corpus";
-import { documentTree } from "./documents";
 import { failure } from "./errors";
 import Icon from "./Icon";
 import { counted, previewed } from "./cards";
@@ -27,9 +26,12 @@ import Menu, {
 	MenuItem,
 	PointerMenu,
 	useDismissal,
+	pointOf,
 	useRightClick,
 	type Point,
 } from "./Menu";
+import ColourPicker, { type Colouring } from "./ColourPicker";
+import { documentTree, setDocumentColour } from "./documents";
 import NameField from "./NameField";
 import { useFormat } from "./projectFormat";
 import {
@@ -53,6 +55,16 @@ type Props = {
 	live: Map<string, string>;
 	onBack: () => void;
 	onOpen: (scene: DocumentSummary) => void;
+	/** The tree changed, so the binder and every listing read it again. */
+	onChanged: () => void;
+};
+
+/** Whose colour the colour menu is open on, and where. */
+type Tinting = {
+	at: Point;
+	id: string;
+	name: string;
+	without: Colouring["without"];
 };
 
 /** A scene's card, open under the block that was clicked. */
@@ -129,6 +141,7 @@ export default function Timeline({
 	live,
 	onBack,
 	onOpen,
+	onChanged,
 }: Props) {
 	const [read, setRead] = useState<Read>({ kind: "reading" });
 	const [view, setView] = useState<TimelineView>(FRESH);
@@ -146,6 +159,7 @@ export default function Timeline({
 	const [nameBusy, setNameBusy] = useState(false);
 	const [nameError, setNameError] = useState<string | null>(null);
 	const [menuFor, setMenuFor] = useState<Marker | null>(null);
+	const [tinting, setTinting] = useState<Tinting | null>(null);
 	const [card, setCard] = useState<Opened | null>(null);
 	const pointer = useRightClick();
 	const grid = useRef<HTMLDivElement>(null);
@@ -329,6 +343,13 @@ export default function Timeline({
 				dropped.current = null;
 				setTrouble(failure(error).message);
 			});
+	}
+
+	function recolour(id: string, colour: Swatch | null) {
+		setTrouble(null);
+		setDocumentColour(root, id, colour)
+			.then(onChanged)
+			.catch((error: unknown) => setTrouble(failure(error).message));
 	}
 
 	function startDrag(event: DragEvent, what: Dragged) {
@@ -745,7 +766,22 @@ export default function Timeline({
 								}
 								data-none={nobody(row) ? "" : undefined}
 							>
-								<span className="timeline__label">
+								<span
+									className="timeline__label"
+									onContextMenu={(event) => {
+										const subject = row.subject;
+										if (subject === null) {
+											return;
+										}
+										event.preventDefault();
+										setTinting({
+											at: pointOf(event),
+											id: subject.id,
+											name: subject.title,
+											without: "Automatic",
+										});
+									}}
+								>
 									<i className="timeline__swatch" />
 									<span>
 										{row.subject?.title ?? side.none}
@@ -816,6 +852,25 @@ export default function Timeline({
 					)
 				}
 			</PointerMenu>
+			<PointerMenu
+				at={tinting?.at ?? null}
+				label={`Colour of ${tinting?.name ?? ""}`}
+				onClose={() => setTinting(null)}
+			>
+				{(close) =>
+					tinting !== null && (
+						<ColourPicker
+							of={tinting.name}
+							current={colours.get(tinting.id) ?? null}
+							without={tinting.without}
+							onChoose={(colour) => {
+								close();
+								recolour(tinting.id, colour);
+							}}
+						/>
+					)
+				}
+			</PointerMenu>
 			{card !== null && (
 				<SceneCard
 					key={card.scene.id}
@@ -825,6 +880,15 @@ export default function Timeline({
 					later={sceneStep(card.scene.id, 1)}
 					onMove={move}
 					onOpen={() => onOpen(card.scene)}
+					onColour={(at) => {
+						setCard(null);
+						setTinting({
+							at,
+							id: card.scene.id,
+							name: card.scene.title,
+							without: "None",
+						});
+					}}
 					onClose={() => setCard(null)}
 				/>
 			)}
@@ -844,6 +908,7 @@ function SceneCard({
 	later,
 	onMove,
 	onOpen,
+	onColour,
 	onClose,
 }: {
 	opened: Opened;
@@ -852,6 +917,8 @@ function SceneCard({
 	later: Call | null;
 	onMove: (call: Call | null) => void;
 	onOpen: () => void;
+	/** Opens the scene's colour menu under the point given. */
+	onColour: (at: Point) => void;
 	onClose: () => void;
 }) {
 	const box = useRef<HTMLDivElement>(null);
@@ -946,6 +1013,13 @@ function SceneCard({
 				<span className="card__meta">
 					{counted(scene.words, scene.target, scene.pages)}
 				</span>
+				<button
+					type="button"
+					className="timeline__move"
+					onClick={(event) => onColour(pointOf(event))}
+				>
+					Colour…
+				</button>
 				<button
 					type="button"
 					className="timeline__open"

@@ -2062,6 +2062,7 @@ export default function Project({
 					changed={listing + written}
 					live={live}
 					onBack={() => setTimelineOf(null)}
+					onChanged={() => setListing((version) => version + 1)}
 					onOpen={(scene) => {
 						setTimelineOf(null);
 						void openDocument(scene);
