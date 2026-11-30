@@ -473,8 +473,8 @@ export default function Editor({
 							type="button"
 							className="editor__toggle"
 							aria-expanded={preferences.toolbar}
-							aria-label="Formatting bar"
-							title={`Formatting bar (${shortcutLabel(TOOLBAR)})`}
+							aria-label="Dock"
+							title={`Dock (${shortcutLabel(TOOLBAR)})`}
 							aria-keyshortcuts={shortcutLabel(TOOLBAR)}
 							onClick={toggle}
 						>

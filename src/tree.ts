@@ -206,7 +206,8 @@ export type TreeStep = { kind: "go"; to: number } | { kind: "toggle" } | null;
 /**
  * A key pressed on the row at `at`, given every drawn row's depth and whether
  * this row is open: null for a row with nothing to open. Down and Up move,
- * Right opens or steps in, Left closes or climbs, Enter and Space fold.
+ * Right opens or steps in, Left closes or climbs, Space folds. Enter is left
+ * to the row's button, which opens it.
  */
 export function treeStep(
 	key: string,
@@ -238,7 +239,6 @@ export function treeStep(
 			}
 			return null;
 		}
-		case "Enter":
 		case " ":
 			return open === null ? null : { kind: "toggle" };
 		default:

@@ -52,9 +52,11 @@ describe("what a key does on a binder row", () => {
 		expect(treeStep("ArrowLeft", 0, depths, false)).toBeNull();
 	});
 
-	test("Enter and Space fold a folder and leave a document to its button", () => {
-		expect(treeStep("Enter", 1, depths, true)).toEqual({ kind: "toggle" });
+	test("Space folds a folder; Enter is left to the row's button", () => {
+		expect(treeStep(" ", 1, depths, true)).toEqual({ kind: "toggle" });
 		expect(treeStep(" ", 3, depths, false)).toEqual({ kind: "toggle" });
+		expect(treeStep(" ", 2, depths, null)).toBeNull();
+		expect(treeStep("Enter", 1, depths, true)).toBeNull();
 		expect(treeStep("Enter", 2, depths, null)).toBeNull();
 	});
 });

@@ -260,6 +260,12 @@ describe("emphasis", () => {
 		expect(emphasised([span("C:\\path")])).toBe("C:\\path");
 	});
 
+	test("a backslash at the end of a line stays", () => {
+		expect(spans("C:\\")).toEqual([span("C:\\")]);
+		expect(emphasised([span("C:\\")])).toBe("C:\\\\");
+		expect(spans(emphasised([span("C:\\")]))).toEqual([span("C:\\")]);
+	});
+
 	test("a backslash before emphasis is not read as an escape", () => {
 		const line = [span("a\\"), span("b", { bold: true })];
 		expect(spans(emphasised(line))).toEqual(line);

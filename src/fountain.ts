@@ -292,7 +292,11 @@ export function spans(text: string): Span[] {
 		}
 	};
 	for (let i = 0; i < text.length;) {
-		if (text[i] === "\\" && "*_\\".includes(text[i + 1] ?? "")) {
+		if (
+			text[i] === "\\" &&
+			i + 1 < text.length &&
+			"*_\\".includes(text[i + 1])
+		) {
 			run += text[i + 1];
 			i += 2;
 			continue;

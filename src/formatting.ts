@@ -370,7 +370,7 @@ export const KEYBOARD: ShortcutGroup[] = [
 			{ label: "Find in this document", keys: FIND },
 			{ label: "Replace", keys: REPLACE },
 			{ label: "Outline", keys: OUTLINE },
-			{ label: "Formatting bar", keys: TOOLBAR },
+			{ label: "Dock", keys: TOOLBAR },
 			{ label: "Start or stop a session", keys: SESSION },
 			{ label: "Fold or unfold every section", keys: FOLD },
 			{ label: "Timeline", keys: TIMELINE },
