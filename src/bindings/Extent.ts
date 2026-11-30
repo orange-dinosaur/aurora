@@ -4,4 +4,8 @@
  * How much the book holds, for the Export panel to say before anything is
  * written.
  */
-export type Extent = { scenes: number, words: number, };
+export type Extent = { scenes: number, words: number, 
+/**
+ * A screenplay's page count, which it reports instead of words.
+ */
+pages: number | null, };

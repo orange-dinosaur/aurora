@@ -61,7 +61,7 @@ export function sized(extent: Extent): string {
 			? "1 scene"
 			: `${extent.scenes.toLocaleString()} scenes`;
 
-	return `${scenes} · ${counted(extent.words, null)}`;
+	return `${scenes} · ${counted(extent.words, null, extent.pages)}`;
 }
 
 /** What the line under the bar says while an export runs. */

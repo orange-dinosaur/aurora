@@ -494,6 +494,8 @@ pub fn told(scenes: &[Scene], prose: &Prose) -> Vec<String> {
 pub struct Extent {
 	pub scenes: usize,
 	pub words: usize,
+	/// A screenplay's page count, which it reports instead of words.
+	pub pages: Option<usize>,
 }
 
 /// What an export would take, with the words counted the way the sidebar
@@ -505,10 +507,15 @@ pub fn book_extent(root: PathBuf) -> Result<Extent> {
 		.values()
 		.map(|text| words_of(text))
 		.sum();
+	let pages = read_manifest(&root)
+		.ok()
+		.and_then(|manifest| crate::document::Pages::of(&root, &manifest))
+		.map(|pages| pages.total());
 
 	Ok(Extent {
 		scenes: all_scenes(&compiled).len(),
 		words,
+		pages,
 	})
 }
 

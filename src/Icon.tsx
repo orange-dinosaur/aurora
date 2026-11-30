@@ -163,10 +163,10 @@ const SHAPES: Record<IconName, ReactNode> = {
 	),
 	clapperboard: (
 		<>
-			<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z" />
-			<path d="m6.2 5.3 3.1 3.9" />
-			<path d="m12.4 3.4 3.1 4" />
-			<path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+			<path d="m12.296 3.464 3.02 3.956" />
+			<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />
+			<path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+			<path d="m6.18 5.276 3.1 3.899" />
 		</>
 	),
 	copy: (
@@ -185,20 +185,21 @@ const SHAPES: Record<IconName, ReactNode> = {
 	),
 	list: (
 		<>
-			<path d="M3 6h.01" />
+			<path d="M3 5h.01" />
 			<path d="M3 12h.01" />
-			<path d="M3 18h.01" />
-			<path d="M8 6h13" />
+			<path d="M3 19h.01" />
+			<path d="M8 5h13" />
 			<path d="M8 12h13" />
-			<path d="M8 18h13" />
+			<path d="M8 19h13" />
 		</>
 	),
-	// Lucide's older gantt-chart: three staggered bars, for the timeline.
+	// Lucide's chart-gantt, for the timeline.
 	gantt: (
 		<>
-			<path d="M8 6h10" />
-			<path d="M6 12h9" />
-			<path d="M11 18h7" />
+			<path d="M10 6h8" />
+			<path d="M12 16h6" />
+			<path d="M3 3v16a2 2 0 0 0 2 2h16" />
+			<path d="M8 11h7" />
 		</>
 	),
 	layers: (
@@ -217,8 +218,8 @@ const SHAPES: Record<IconName, ReactNode> = {
 	),
 	file: (
 		<>
-			<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
-			<path d="M14 2v4a2 2 0 0 0 2 2h4" />
+			<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+			<path d="M14 2v5a1 1 0 0 0 1 1h5" />
 		</>
 	),
 	eye: (

@@ -36,13 +36,21 @@ describe("flipped", () => {
 
 describe("sized", () => {
 	test("says the scenes and the words", () => {
-		expect(sized({ scenes: 400, words: 464941 })).toBe(
+		expect(sized({ scenes: 400, words: 464941, pages: null })).toBe(
 			"400 scenes · 464,941 words",
 		);
 	});
 
 	test("does not make one of either plural", () => {
-		expect(sized({ scenes: 1, words: 1 })).toBe("1 scene · 1 word");
+		expect(sized({ scenes: 1, words: 1, pages: null })).toBe(
+			"1 scene · 1 word",
+		);
+	});
+
+	test("says a screenplay's pages instead of its words", () => {
+		expect(sized({ scenes: 48, words: 21300, pages: 112 })).toBe(
+			"48 scenes · 112 pages",
+		);
 	});
 });
 
