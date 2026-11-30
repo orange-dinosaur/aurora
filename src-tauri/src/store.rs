@@ -255,8 +255,7 @@ pub struct TimelineView {
 	pub rows: TimelineRows,
 	pub hidden_characters: Vec<Uuid>,
 	pub hidden_locations: Vec<Uuid>,
-	pub hidden_parts: Vec<Uuid>,
-	/// Chapter folders, and documents that are a chapter on their own.
+	/// Parts, chapter folders, and documents that are a chapter on their own.
 	pub hidden_chapters: Vec<Uuid>,
 }
 
@@ -269,9 +268,9 @@ pub enum TimelineRows {
 	Locations,
 	/// One row with every scene once, in story order.
 	Scenes,
-	/// A row per part, which a screenplay calls an act.
-	Parts,
-	/// A row per chapter.
+	/// A row per chapter under its part's heading, or per act in a screenplay.
+	/// Parts were once a view of their own.
+	#[serde(alias = "parts")]
 	Chapters,
 }
 
@@ -1150,7 +1149,6 @@ mod tests {
 			rows: TimelineRows::Chapters,
 			hidden_characters: vec![Uuid::new_v4()],
 			hidden_locations: vec![Uuid::new_v4(), Uuid::new_v4()],
-			hidden_parts: vec![Uuid::new_v4()],
 			hidden_chapters: vec![Uuid::new_v4(), Uuid::new_v4()],
 		};
 
@@ -1195,12 +1193,23 @@ mod tests {
 		.unwrap();
 
 		assert_eq!(view.rows, TimelineRows::Locations);
-		assert!(view.hidden_parts.is_empty());
 		assert!(view.hidden_chapters.is_empty());
 		assert_eq!(
 			serde_json::to_value(TimelineRows::Chapters).unwrap(),
 			"chapters"
 		);
+	}
+
+	#[test]
+	fn a_stored_parts_view_reads_as_chapters() {
+		let view: TimelineView = serde_json::from_value(serde_json::json!({
+			"rows": "parts",
+			"hiddenParts": [Uuid::new_v4()],
+		}))
+		.unwrap();
+
+		assert_eq!(view.rows, TimelineRows::Chapters);
+		assert!(view.hidden_chapters.is_empty());
 	}
 
 	#[test]

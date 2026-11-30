@@ -108,7 +108,6 @@ const FRESH: TimelineView = {
 	rows: "characters",
 	hiddenCharacters: [],
 	hiddenLocations: [],
-	hiddenParts: [],
 	hiddenChapters: [],
 };
 
@@ -133,29 +132,16 @@ const SIDES = {
 		none: "Scenes",
 		hidden: null,
 	},
-	// A screenplay calls its parts acts.
-	parts: {
-		section: null,
-		label: "Parts",
-		none: "No part",
-		hidden: "hiddenParts",
-	},
-	// Every scene is in a chapter or is one, so there is no row of none.
+	// A screenplay calls them acts, and only it has a row of none.
 	chapters: {
 		section: null,
 		label: "Chapters",
-		none: "No chapter",
+		none: "No act",
 		hidden: "hiddenChapters",
 	},
 } as const;
 
-const ROWS = [
-	"characters",
-	"locations",
-	"scenes",
-	"parts",
-	"chapters",
-] as const;
+const ROWS = ["characters", "locations", "scenes", "chapters"] as const;
 
 type Rows = (typeof ROWS)[number];
 
@@ -291,23 +277,12 @@ export default function Timeline({
 		() => (tree === null ? null : childrenOf(tree, folder.id)),
 		[tree, folder.id],
 	);
-	// Parts only where there is one, and no chapters in a screenplay. A view
-	// this timeline does not offer opens on its characters.
-	const offered = ROWS.filter((rows) =>
-		rows === "parts"
-			? children === null ||
-				children.some(
-					(node) => node.node === "folder" && node.kind === "part",
-				)
-			: rows !== "chapters" || !screenplay,
-	);
-	const shown: Rows =
-		offered.find((rows) => rows === view.rows) ?? "characters";
+	const shown: Rows = view.rows;
 	const side = SIDES[shown];
 	const labelOf = (rows: Rows) =>
-		screenplay && rows === "parts" ? "Acts" : SIDES[rows].label;
-	const none = screenplay && shown === "parts" ? "No act" : side.none;
-	const by = shown === "parts" || shown === "chapters" ? shown : null;
+		screenplay && rows === "chapters" ? "Acts" : SIDES[rows].label;
+	const none = side.none;
+	const by = shown !== "chapters" ? null : screenplay ? "parts" : "chapters";
 	const hidden = side.hidden === null ? NONE_HIDDEN : view[side.hidden];
 	const scenes = read.kind === "ready" ? read.laid.scenes : [];
 	const markers = read.kind === "ready" ? read.laid.markers : [];
@@ -673,9 +648,9 @@ export default function Timeline({
 						className="versions__scope timeline__switch"
 						role="group"
 						aria-label="Rows"
-						style={{ "--options": offered.length } as CSSProperties}
+						style={{ "--options": ROWS.length } as CSSProperties}
 					>
-						{offered.map((rows) => (
+						{ROWS.map((rows) => (
 							<button
 								key={rows}
 								type="button"

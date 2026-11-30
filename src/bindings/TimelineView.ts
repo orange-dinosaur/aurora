@@ -6,8 +6,8 @@ import type { TimelineRows } from "./TimelineRows";
  * Hidden ids are kept per switch, so flipping to locations and back keeps
  * the characters the writer had hidden.
  */
-export type TimelineView = { rows: TimelineRows, hiddenCharacters: Array<string>, hiddenLocations: Array<string>, hiddenParts: Array<string>, 
+export type TimelineView = { rows: TimelineRows, hiddenCharacters: Array<string>, hiddenLocations: Array<string>, 
 /**
- * Chapter folders, and documents that are a chapter on their own.
+ * Parts, chapter folders, and documents that are a chapter on their own.
  */
 hiddenChapters: Array<string>, };
