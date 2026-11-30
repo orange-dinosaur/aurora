@@ -105,6 +105,8 @@ const FRESH: TimelineView = {
 	rows: "characters",
 	hiddenCharacters: [],
 	hiddenLocations: [],
+	hiddenParts: [],
+	hiddenChapters: [],
 };
 
 /** What each side of the switch reads from and says. */
@@ -131,6 +133,8 @@ const SIDES = {
 } as const;
 
 const ROWS = ["characters", "locations", "scenes"] as const;
+
+type Rows = (typeof ROWS)[number];
 
 const NONE_HIDDEN: string[] = [];
 
@@ -247,7 +251,9 @@ export default function Timeline({
 		wanted: true,
 	});
 
-	const side = SIDES[view.rows];
+	// A view this timeline does not offer opens on its characters.
+	const side =
+		view.rows in SIDES ? SIDES[view.rows as Rows] : SIDES.characters;
 	const hidden = side.hidden === null ? NONE_HIDDEN : view[side.hidden];
 	const scenes = read.kind === "ready" ? read.laid.scenes : [];
 	const markers = read.kind === "ready" ? read.laid.markers : [];

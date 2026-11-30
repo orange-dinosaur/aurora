@@ -255,6 +255,9 @@ pub struct TimelineView {
 	pub rows: TimelineRows,
 	pub hidden_characters: Vec<Uuid>,
 	pub hidden_locations: Vec<Uuid>,
+	pub hidden_parts: Vec<Uuid>,
+	/// Chapter folders, and documents that are a chapter on their own.
+	pub hidden_chapters: Vec<Uuid>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
@@ -266,6 +269,10 @@ pub enum TimelineRows {
 	Locations,
 	/// One row with every scene once, in story order.
 	Scenes,
+	/// A row per part, which a screenplay calls an act.
+	Parts,
+	/// A row per chapter.
+	Chapters,
 }
 
 /// The tab on the side of a split the writer was not in.
@@ -1140,9 +1147,11 @@ mod tests {
 		let ithaca = PathBuf::from("/writing/Ithaca");
 		let rooks = PathBuf::from("/writing/Rooks");
 		let view = TimelineView {
-			rows: TimelineRows::Locations,
+			rows: TimelineRows::Chapters,
 			hidden_characters: vec![Uuid::new_v4()],
 			hidden_locations: vec![Uuid::new_v4(), Uuid::new_v4()],
+			hidden_parts: vec![Uuid::new_v4()],
+			hidden_chapters: vec![Uuid::new_v4(), Uuid::new_v4()],
 		};
 
 		set_timeline_view(&path, ithaca.clone(), view.clone()).unwrap();
@@ -1173,6 +1182,24 @@ mod tests {
 		assert_eq!(
 			serde_json::to_value(TimelineRows::Scenes).unwrap(),
 			"scenes"
+		);
+	}
+
+	#[test]
+	fn a_timeline_view_from_before_parts_and_chapters_still_reads() {
+		let view: TimelineView = serde_json::from_value(serde_json::json!({
+			"rows": "locations",
+			"hiddenCharacters": [],
+			"hiddenLocations": [],
+		}))
+		.unwrap();
+
+		assert_eq!(view.rows, TimelineRows::Locations);
+		assert!(view.hidden_parts.is_empty());
+		assert!(view.hidden_chapters.is_empty());
+		assert_eq!(
+			serde_json::to_value(TimelineRows::Chapters).unwrap(),
+			"chapters"
 		);
 	}
 
