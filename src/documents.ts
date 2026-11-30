@@ -3,6 +3,7 @@
 // than from whichever surface the writer happened to use.
 
 import { invoke } from "@tauri-apps/api/core";
+import type { Swatch } from "./bindings/Swatch";
 import type {
 	FolderKind,
 	FolderNode,
@@ -72,6 +73,15 @@ export function moveNode(
 	index: number,
 ): Promise<void> {
 	return invoke<void>("move_node", { root, id, parentId, index });
+}
+
+/** Gives a character, a location or a Manuscript document a colour, or none. */
+export function setDocumentColour(
+	root: string,
+	id: string,
+	colour: Swatch | null,
+): Promise<void> {
+	return invoke<void>("set_document_colour", { root, id, colour });
 }
 
 /** The project's tree, every node in the order the sidebar shows them. */

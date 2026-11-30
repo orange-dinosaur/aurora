@@ -8,6 +8,8 @@ import {
 import type { KeyboardEvent as KeyPress, RefObject } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import BookHead from "./BookHead";
+import type { Swatch } from "./bindings/Swatch";
+import { setDocumentColour } from "./documents";
 import DocumentRow from "./DocumentRow";
 import FolderRow from "./FolderRow";
 import Grip from "./Grip";
@@ -359,6 +361,15 @@ export default function Sidebar({
 		try {
 			await moveNode(root, id, parentId, index);
 			onMoved();
+		} catch (error) {
+			setStatus({ kind: "error", message: failure(error).message });
+		}
+	}
+
+	async function recolour(id: string, colour: Swatch | null) {
+		try {
+			await setDocumentColour(root, id, colour);
+			onChanged();
 		} catch (error) {
 			setStatus({ kind: "error", message: failure(error).message });
 		}
@@ -958,6 +969,12 @@ export default function Sidebar({
 																row.document.id,
 																target,
 															),
+														)
+													}
+													onColour={(colour) =>
+														void recolour(
+															row.document.id,
+															colour,
 														)
 													}
 													onDelete={() =>

@@ -300,6 +300,16 @@
 	height: 14px;
 }
 
+/* A colour the writer chose, drawn in the icon so the row gains nothing. */
+.row__icon[data-coloured] {
+	color: var(--c);
+}
+
+.row__icon[data-coloured] .icon {
+	fill: currentColor;
+	fill-opacity: 0.22;
+}
+
 /* A part is filled, so it stands over the chapters drawn in outline. */
 .row__icon--part .icon {
 	fill: currentColor;

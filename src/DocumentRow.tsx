@@ -2,7 +2,9 @@
 // and what may be done to it. It draws the field instead when it is the row
 // being retitled, and is not draggable while it does.
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import type { Swatch } from "./bindings/Swatch";
+import { swatchVar } from "./swatches";
 import { documentPlaceholder } from "./kinds";
 import { useRightClick } from "./Menu";
 import RowMenu, { RowShell } from "./RowMenu";
@@ -35,6 +37,7 @@ type Props = {
 	onMove: (parentId: string, index: number) => void;
 	onRename: () => void;
 	onTarget: Aim;
+	onColour: (colour: Swatch | null) => void;
 	onDelete: () => void;
 	onRetitle: (name: string) => void;
 	onCancelRetitle: () => void;
@@ -56,6 +59,7 @@ export default function DocumentRow({
 	onMove,
 	onRename,
 	onTarget,
+	onColour,
 	onDelete,
 	onRetitle,
 	onCancelRetitle,
@@ -64,10 +68,20 @@ export default function DocumentRow({
 	const document = row.document;
 	const pointer = useRightClick();
 	const [aiming, setAiming] = useState(false);
+	const subject = isSubject(document.trail);
 
 	const title = (
 		<>
-			<span className="row__icon" aria-hidden="true">
+			<span
+				className="row__icon"
+				aria-hidden="true"
+				data-coloured={row.colour === null ? undefined : ""}
+				style={
+					row.colour === null
+						? undefined
+						: ({ "--c": swatchVar(row.colour) } as CSSProperties)
+				}
+			>
 				<Icon name="file" />
 			</span>
 			<span className="row__name">
@@ -141,8 +155,17 @@ export default function DocumentRow({
 					folder: false,
 					from: row.group,
 				}}
-				onSubject={isSubject(document.trail) ? onSubject : undefined}
+				onSubject={subject ? onSubject : undefined}
 				onTry={canTry(document.trail) ? onTry : undefined}
+				colouring={
+					subject || inManuscript(row)
+						? {
+								current: row.colour,
+								without: subject ? "Automatic" : "None",
+								onChoose: onColour,
+							}
+						: undefined
+				}
 				merging={merging}
 				onMove={onMove}
 				onBeside={() => onOpen(true)}

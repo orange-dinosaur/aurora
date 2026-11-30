@@ -4,6 +4,7 @@
 
 import { useState, type ReactNode } from "react";
 import { MERGE_HOLDS } from "./branches";
+import ColourPicker, { type Colouring } from "./ColourPicker";
 import Menu, { MenuItem, PointerMenu, type RightClick } from "./Menu";
 import MoveTo from "./MoveTo";
 import NameField from "./NameField";
@@ -31,6 +32,8 @@ type Props = {
 	onTry?: () => void;
 	/** Given only for a story in a collection. */
 	onTimeline?: () => void;
+	/** Given only for a character, a location or a Manuscript document. */
+	colouring?: Colouring;
 	merging: boolean;
 };
 
@@ -74,20 +77,34 @@ function Actions({
 	onSubject,
 	onTry,
 	onTimeline,
+	colouring,
 	merging,
 }: Omit<Props, "label"> & { close: () => void }) {
-	const [choosing, setChoosing] = useState(false);
+	const [choosing, setChoosing] = useState<"move" | "colour" | null>(null);
 	const why = merging ? MERGE_HOLDS : undefined;
 
-	if (choosing) {
+	if (choosing === "move") {
 		return (
 			<MoveTo
 				root={root}
 				moving={moving}
-				onBack={() => setChoosing(false)}
+				onBack={() => setChoosing(null)}
 				onChoose={(parentId, at) => {
 					close();
 					onMove(parentId, at);
+				}}
+			/>
+		);
+	}
+
+	if (choosing === "colour" && colouring !== undefined) {
+		return (
+			<ColourPicker
+				{...colouring}
+				onBack={() => setChoosing(null)}
+				onChoose={(colour) => {
+					close();
+					colouring.onChoose(colour);
 				}}
 			/>
 		);
@@ -147,7 +164,7 @@ function Actions({
 			<MenuItem
 				disabled={merging}
 				title={why}
-				onSelect={() => setChoosing(true)}
+				onSelect={() => setChoosing("move")}
 			>
 				Move to…
 			</MenuItem>
@@ -171,6 +188,15 @@ function Actions({
 					}}
 				>
 					Set target…
+				</MenuItem>
+			)}
+			{colouring !== undefined && (
+				<MenuItem
+					disabled={merging}
+					title={why}
+					onSelect={() => setChoosing("colour")}
+				>
+					Colour…
 				</MenuItem>
 			)}
 			{onSubject !== undefined && (

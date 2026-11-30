@@ -10,6 +10,7 @@ import type {
 	ProjectDocument,
 	TreeNode,
 } from "./types";
+import type { Swatch } from "./bindings/Swatch";
 import { MANUSCRIPT, isMatter, mayHold } from "./kinds";
 
 /**
@@ -80,6 +81,8 @@ export type Row =
 	| (Place & {
 			kind: "document";
 			document: ProjectDocument;
+			/** The colour the writer chose for it, null when they have not. */
+			colour: Swatch | null;
 			/** The words in its body. */
 			words: number;
 			/** Its pages in a screenplay's Manuscript, null anywhere else. */
@@ -139,6 +142,7 @@ export function rows(
 				kind: "document",
 				...place,
 				document,
+				colour: node.colour,
 				words: node.words,
 				pages: node.pages,
 			};
