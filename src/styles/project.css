@@ -88,13 +88,9 @@
 	outline-offset: -2px;
 }
 
-/* The editor's tools share that corner, so they step left of the ✕. */
-.project__pane:has(> .project__dismiss) .editor__tools {
+/* Find opens in that corner too, so it steps left of the ✕. */
+.project__pane:has(> .project__dismiss) .editor__find {
 	right: calc(var(--gutter) + 20px);
-}
-
-.project__pane:has(> .project__dismiss) .editor__head {
-	padding-right: calc(7rem + 20px);
 }
 
 /* Laid over the side's top edge, so marking a side current moves nothing. */

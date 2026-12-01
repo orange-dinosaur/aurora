@@ -22,7 +22,6 @@ import type { TakeView } from "./bindings/TakeView";
 import type { ScriptNames } from "./subjects";
 import { band } from "./cards";
 import { failure } from "./errors";
-import Icon from "./Icon";
 import type { Preferences } from "./types";
 import {
 	useCallback,
@@ -39,7 +38,6 @@ import {
 } from "./markdown";
 import { useFields, type FieldsHandle } from "./fields";
 import type { Seed } from "./lib/find";
-import { FIND, shortcutLabel, TOOLBAR } from "./formatting";
 import Find from "./Find";
 import Focus from "./Focus";
 import Links from "./Links";
@@ -54,7 +52,6 @@ import TakeStrip, { type MarksHandle } from "./TakeStrip";
 import Target, { type Aim } from "./Target";
 import Toolbar from "./Toolbar";
 import Typewriter from "./Typewriter";
-import Typography from "./Typography";
 import Whereabouts from "./Whereabouts";
 import type { Caret } from "./bindings/Caret";
 import type { Place } from "./workspace";
@@ -467,48 +464,6 @@ export default function Editor({
 		>
 			<LexicalComposer initialConfig={config}>
 				<div className="editor__view">
-					{/* Outside the scroll, so Aa is in reach halfway down a
-					    scene. Ahead of the page so Tab meets it first. */}
-					<div className="editor__tools">
-						{/* The only way to the panel that does not need the
-						    caret to be in the text: Ctrl+F is the editor's own
-						    key, so it cannot answer when the focus is
-						    elsewhere. */}
-						<button
-							type="button"
-							className="editor__toggle"
-							aria-expanded={finding}
-							aria-label="Find in this document"
-							title={`Find (${shortcutLabel(FIND)})`}
-							aria-keyshortcuts={shortcutLabel(FIND)}
-							onClick={find}
-						>
-							<Icon name="search" />
-						</button>
-						{/* The one way back once the dock is gone, so it stays
-						    off the dock. */}
-						<button
-							type="button"
-							className="editor__toggle"
-							aria-expanded={preferences.toolbar}
-							aria-label="Dock"
-							title={`Dock (${shortcutLabel(TOOLBAR)})`}
-							aria-keyshortcuts={shortcutLabel(TOOLBAR)}
-							onClick={toggle}
-						>
-							<Icon
-								name={
-									preferences.toolbar
-										? "chevron-down"
-										: "chevron-right"
-								}
-							/>
-						</button>
-						<Typography
-							preferences={preferences}
-							onPreferences={onPreferences}
-						/>
-					</div>
 					<div
 						className="editor__scroll"
 						ref={scroller}

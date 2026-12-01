@@ -2097,6 +2097,8 @@ export default function Project({
 				}
 				theme={preferences.theme}
 				onTheme={(theme) => onPreferences({ theme })}
+				preferences={preferences}
+				onPreferences={onPreferences}
 				onSettings={onSettings}
 				onLogin={onLogin}
 				onProfile={onProfile}

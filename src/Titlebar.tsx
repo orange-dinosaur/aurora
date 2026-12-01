@@ -4,11 +4,24 @@ import { invoke } from "@tauri-apps/api/core";
 import { AccountChip } from "./Account";
 import Icon from "./Icon";
 import Session from "./Session";
-import { SEARCH, SESSION, shortcutLabel, TIMELINE } from "./formatting";
+import {
+	SEARCH,
+	SESSION,
+	shortcutLabel,
+	TIMELINE,
+	TOOLBAR,
+} from "./formatting";
+import Typography from "./Typography";
 import { dayTally, onDay } from "./lib/stats";
 import type { Limit, Running, Sessions } from "./sessions";
 import ThemeToggle from "./ThemeToggle";
-import type { Merging, PastSession, SprintUnit, Theme } from "./types";
+import type {
+	Merging,
+	PastSession,
+	Preferences,
+	SprintUnit,
+	Theme,
+} from "./types";
 
 type Props = {
 	root: string;
@@ -46,6 +59,9 @@ type Props = {
 	/** The writer's theme preference, which the header can move between two of. */
 	theme: Theme;
 	onTheme: (theme: Theme) => void;
+	/** For the dock's switch and Aa, which change how every page reads. */
+	preferences: Preferences;
+	onPreferences: (next: Preferences) => void;
 	onSettings: (keyboard: boolean) => void;
 	onLogin: () => void;
 	onProfile: () => void;
@@ -76,6 +92,8 @@ export default function Titlebar({
 	onTimeline,
 	theme,
 	onTheme,
+	preferences,
+	onPreferences,
 	onSettings,
 	onLogin,
 	onProfile,
@@ -153,6 +171,36 @@ export default function Titlebar({
 				>
 					<Icon name="search" />
 				</button>
+
+				{/* App-wide, so they act the same whatever the sides show. The
+				    dock's button is the one way back once the dock is gone. */}
+				<button
+					type="button"
+					className="titlebar__button"
+					aria-expanded={preferences.toolbar}
+					aria-label="Dock"
+					title={`Dock (${shortcutLabel(TOOLBAR)})`}
+					aria-keyshortcuts={shortcutLabel(TOOLBAR)}
+					onClick={() =>
+						onPreferences({
+							...preferences,
+							toolbar: !preferences.toolbar,
+						})
+					}
+				>
+					<Icon
+						name={
+							preferences.toolbar
+								? "chevron-down"
+								: "chevron-right"
+						}
+					/>
+				</button>
+
+				<Typography
+					preferences={preferences}
+					onPreferences={onPreferences}
+				/>
 
 				<ThemeToggle
 					theme={theme}

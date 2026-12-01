@@ -30,7 +30,6 @@
 
 /* What Find, the dock and the page tools float over. */
 .editor__view {
-	--tools-height: 32px;
 	position: relative;
 	flex: 1;
 	min-height: 0;
@@ -71,7 +70,6 @@
 .editor__head {
 	flex: none;
 	display: flex;
-	padding-right: 7rem;
 	margin-bottom: var(--space-lg);
 }
 
@@ -119,59 +117,6 @@
 	left: 0;
 	right: 0;
 	background: var(--bg);
-}
-
-/* Stays in the pane's corner while the title scrolls away. The frosting is on
-   a layer behind, because a backdrop filter here would stop Aa's own panel
-   from blurring what lies beyond these buttons. */
-.editor__tools {
-	position: absolute;
-	top: var(--space-xs);
-	right: var(--gutter);
-	z-index: 7;
-	display: flex;
-	align-items: center;
-	gap: 0.1rem;
-	height: var(--tools-height);
-	padding: var(--space-xxs);
-}
-
-.editor__tools::before {
-	content: "";
-	position: absolute;
-	inset: 0;
-	z-index: -1;
-	background: var(--surface-float);
-	-webkit-backdrop-filter: var(--material);
-	backdrop-filter: var(--material);
-	border: var(--hairline);
-	border-radius: var(--radius-md);
-	box-shadow: var(--shadow-float);
-}
-
-.editor__toggle {
-	flex: none;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 24px;
-	height: 24px;
-	padding: 0;
-	color: var(--text-dim);
-	background: none;
-	border: 0;
-	border-radius: var(--radius-xs);
-	cursor: pointer;
-}
-
-.editor__toggle:hover {
-	color: var(--text);
-	background: var(--bg-hover);
-}
-
-.editor__toggle[aria-pressed="true"] {
-	color: var(--text);
-	background: var(--bg-hover);
 }
 
 /* The ways of writing this document, as pills under the title. The list wraps

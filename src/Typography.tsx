@@ -8,9 +8,9 @@ type Props = {
 	onPreferences: (next: Preferences) => void;
 };
 
-// How the page reads, changed from where it is read. It sits beside the title
-// rather than on the formatting bar, because it is not something done to the
-// text — and because the bar can be hidden.
+// How the page reads. It sits in the title bar rather than on the formatting
+// bar, because it is not something done to the text, and because the bar can
+// be hidden.
 export default function Typography({ preferences, onPreferences }: Props) {
 	const [open, setOpen] = useState(false);
 	// The keyboard reports a click with no count, and skips the motion.
@@ -55,7 +55,7 @@ export default function Typography({ preferences, onPreferences }: Props) {
 		<div ref={panel} className="typography">
 			<button
 				type="button"
-				className="editor__toggle typography__toggle"
+				className="titlebar__button typography__toggle"
 				aria-expanded={open}
 				aria-label="Typography"
 				title="Typography"

@@ -241,7 +241,7 @@
    is going on, and the panel gives it back when it closes. */
 .editor__find {
 	position: absolute;
-	top: calc(var(--space-xs) * 2 + var(--tools-height));
+	top: var(--space-xs);
 	right: var(--gutter);
 	z-index: 6;
 	display: flex;
