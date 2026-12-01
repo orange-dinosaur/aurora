@@ -159,7 +159,7 @@ body.dragging * {
 	width: 30px;
 	height: 30px;
 	padding: 0;
-	color: var(--graphic-faint);
+	color: var(--text);
 	border: 0;
 	border-radius: var(--radius-sm);
 	cursor: pointer;
@@ -188,11 +188,12 @@ body.dragging * {
 .rail__tile .icon {
 	width: 15px;
 	height: 15px;
-	stroke-width: 1.35;
+	stroke-width: 1.8;
 }
 
+/* The icon is already at full colour, so hover rings the tile instead. */
 .rail__tile:hover {
-	color: var(--text);
+	box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
 .rail__tile[aria-pressed="true"] {
