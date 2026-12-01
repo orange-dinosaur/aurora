@@ -13,14 +13,19 @@ import { appearancesIn, type Mentionable, type Subject } from "./lib/mentions";
  * Where a dragged scene would go: the gap it lands in, counted from the gap
  * before the first scene, the place `place_scene` stores, and the scene on its
  * right, if any. `release` is the spot it leaves, which the scenes placed
- * after it take so that they stay where they are.
+ * after it take so that they stay where they are. `next` is the first scene
+ * after it and those scenes, which must stay behind them.
  */
 export type Drop = {
 	gap: number;
 	place: Place;
 	before: string | null;
 	release: Place;
+	next: string | null;
 };
+
+/** Where each dragged scene was put, as the timeline reports it. */
+export type Placed = { [id in string]?: Place };
 
 /**
  * The gap nearest `x` pixels right of the first scene's left edge, with
@@ -75,9 +80,10 @@ export function dropAt(
 	x: number,
 	pitch: number,
 	order: string[],
+	placed: Placed,
 	moving: string,
 ): Drop | null {
-	return dropIn(gapAt(x, pitch, order.length), order, moving);
+	return dropIn(gapAt(x, pitch, order.length), order, placed, moving);
 }
 
 /**
@@ -86,6 +92,7 @@ export function dropAt(
  */
 export function stepped(
 	order: string[],
+	placed: Placed,
 	moving: string,
 	step: -1 | 1,
 ): Drop | null {
@@ -93,7 +100,7 @@ export function stepped(
 	const gap = step < 0 ? at - 1 : at + 2;
 	return at === -1 || gap < 0 || gap > order.length
 		? null
-		: dropIn(gap, order, moving);
+		: dropIn(gap, order, placed, moving);
 }
 
 /**
@@ -115,7 +122,12 @@ export function hue(index: number): number {
 	return (index % 5) + 1;
 }
 
-function dropIn(gap: number, order: string[], moving: string): Drop | null {
+function dropIn(
+	gap: number,
+	order: string[],
+	placed: Placed,
+	moving: string,
+): Drop | null {
 	const at = order.indexOf(moving);
 	if (gap === at || gap === at + 1) {
 		return null;
@@ -126,7 +138,36 @@ function dropIn(gap: number, order: string[], moving: string): Drop | null {
 		place: left === null ? "first" : { after: left },
 		before: order[gap] ?? null,
 		release: at <= 0 ? "first" : { after: order[at - 1] },
+		next:
+			order
+				.slice(at + 1)
+				.find((id) => !follows(id, moving, placed, order.length)) ??
+			null,
 	};
+}
+
+/**
+ * Whether `id` was placed after `anchor`, directly or down a chain. The bound
+ * stops a loop of anchors.
+ */
+function follows(
+	id: string,
+	anchor: string,
+	placed: Placed,
+	bound: number,
+): boolean {
+	let at = id;
+	for (let step = 0; step < bound; step += 1) {
+		const place = placed[at];
+		if (place === undefined || place === "first") {
+			return false;
+		}
+		if (place.after === anchor) {
+			return true;
+		}
+		at = place.after;
+	}
+	return false;
 }
 
 /** One row: a subject, or `null` for the scenes that name none. */

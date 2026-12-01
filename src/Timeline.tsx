@@ -292,6 +292,7 @@ export default function Timeline({
 	const hidden = view[side.hidden];
 	const scenes = read.kind === "ready" ? read.laid.scenes : [];
 	const markers = read.kind === "ready" ? read.laid.markers : [];
+	const placed = read.kind === "ready" ? read.laid.placed : {};
 	const order = useMemo(() => scenes.map((scene) => scene.id), [scenes]);
 	const stretches = useMemo(
 		() => stretchesOf(markers, order),
@@ -386,7 +387,7 @@ export default function Timeline({
 		const x = event.clientX - at.start;
 		const landing = ((): { gap: number; call: Call } | null => {
 			if (dragging.kind === "scene") {
-				const drop = dropAt(x, at.pitch, order, dragging.id);
+				const drop = dropAt(x, at.pitch, order, placed, dragging.id);
 				return drop === null
 					? null
 					: { gap: drop.gap, call: placing(dragging.id, drop) };
@@ -442,13 +443,13 @@ export default function Timeline({
 	}
 
 	/** The command that puts a scene where `drop` says. */
-	function placing(id: string, { place, before, release }: Drop): Call {
-		return ["place_scene", { id, place, before, release }];
+	function placing(id: string, { place, before, release, next }: Drop): Call {
+		return ["place_scene", { id, place, before, release, next }];
 	}
 
 	/** The command that moves a scene one step, or null at an end. */
 	function sceneStep(id: string, step: -1 | 1): Call | null {
-		const drop = stepped(order, id, step);
+		const drop = stepped(order, placed, id, step);
 		return drop === null ? null : placing(id, drop);
 	}
 
