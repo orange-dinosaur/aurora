@@ -84,7 +84,7 @@
 }
 
 .section + .section {
-	margin-top: var(--space-sm);
+	margin-top: var(--space-xxs);
 }
 
 /* The same columns as the rows below it, with no indent and no icon, so the
