@@ -415,38 +415,42 @@ export default function NewProject({
 						Choose a format and create a new writing project.
 					</p>
 
-					<fieldset className="formats">
-						<legend className="visually-hidden">Format</legend>
-						{formats.map((format) => (
-							<label key={format.id} className="format">
-								<input
-									type="radio"
-									name="format"
-									className="visually-hidden"
-									value={format.id}
-									checked={format.id === selectedId}
-									disabled={!format.available}
-									onChange={() => setSelectedId(format.id)}
-								/>
-								<span className="format__name">
-									{format.name}
-									{!format.available && (
-										<span className="format__soon">
-											Soon
+					<div className="dialog__scroll">
+						<fieldset className="formats">
+							<legend className="visually-hidden">Format</legend>
+							{formats.map((format) => (
+								<label key={format.id} className="format">
+									<input
+										type="radio"
+										name="format"
+										className="visually-hidden"
+										value={format.id}
+										checked={format.id === selectedId}
+										disabled={!format.available}
+										onChange={() =>
+											setSelectedId(format.id)
+										}
+									/>
+									<span className="format__name">
+										{format.name}
+										{!format.available && (
+											<span className="format__soon">
+												Soon
+											</span>
+										)}
+									</span>
+									<span className="format__description">
+										{format.description}
+									</span>
+									{format.folders.length > 0 && (
+										<span className="format__files">
+											{format.folders.join(" · ")}
 										</span>
 									)}
-								</span>
-								<span className="format__description">
-									{format.description}
-								</span>
-								{format.folders.length > 0 && (
-									<span className="format__files">
-										{format.folders.join(" · ")}
-									</span>
-								)}
-							</label>
-						))}
-					</fieldset>
+								</label>
+							))}
+						</fieldset>
+					</div>
 
 					<div className="dialog__foot">
 						<button

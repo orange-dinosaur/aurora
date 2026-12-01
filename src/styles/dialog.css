@@ -90,7 +90,13 @@
 }
 
 /* Pinned to the bottom of a dialog that has to scroll, so its buttons never
-   scroll away. It takes over the dialog's bottom padding to sit flush. */
+   scroll away. It carries the dialog's bottom padding itself, since a negative
+   margin into that padding left WebKit scrolling 24px and the foot, stuck to
+   the bottom, sitting over the row above. */
+.dialog:has(> .dialog__foot) {
+	padding-bottom: 0;
+}
+
 .dialog__foot {
 	position: sticky;
 	bottom: 0;
@@ -98,7 +104,7 @@
 	align-items: center;
 	justify-content: flex-end;
 	gap: var(--space-xs);
-	margin: var(--space-md) 0 calc(-1 * var(--dialog-pad));
+	margin-top: var(--space-md);
 	padding: var(--space-xs) 0 var(--dialog-pad);
 	background: var(--bg-card);
 }
@@ -122,6 +128,39 @@
 	clip-path: inset(50%);
 	white-space: nowrap;
 	border: 0;
+}
+
+/* A dialog with a long list keeps its heading and buttons still and scrolls
+   only the list. */
+.dialog:has(> .dialog__scroll) {
+	display: flex;
+	flex-direction: column;
+}
+
+/* The list fades out over its bottom padding, so at rest the fade covers
+   empty space and only a card scrolled under it dims. The 4px around the
+   cards keeps their focus ring inside the scrolling box. */
+.dialog__scroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	margin: -4px -4px 0;
+	padding: 4px 4px var(--space-md);
+	overflow-y: auto;
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		#000 calc(100% - var(--space-md)),
+		transparent
+	);
+	mask-image: linear-gradient(
+		to bottom,
+		#000 calc(100% - var(--space-md)),
+		transparent
+	);
+}
+
+/* The list's padding already holds the gap above the buttons. */
+.dialog__scroll + .dialog__foot {
+	margin-top: 0;
 }
 
 .formats {
