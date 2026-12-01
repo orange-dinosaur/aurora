@@ -9,7 +9,7 @@ import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import type { EditorState, EditorThemeClasses } from "lexical";
-import { MANUSCRIPT } from "./kinds";
+import { documentPlaceholder, MANUSCRIPT } from "./kinds";
 import { useFormat } from "./projectFormat";
 import {
 	$fromFountain,
@@ -59,6 +59,7 @@ import Whereabouts from "./Whereabouts";
 import type { Caret } from "./bindings/Caret";
 import type { Place } from "./workspace";
 import { characters, charactersWithoutSpaces, prose, words } from "./words";
+import TitleField from "./TitleField";
 
 // Lexical puts these class names on the elements it renders; App.css styles
 // them. Bold and italic are left out because they come out as <strong> and
@@ -181,6 +182,8 @@ type Props = {
 	preferences: Preferences;
 	onChooseTake: (take: string) => Promise<unknown>;
 	onTry: () => Promise<void>;
+	/** Absent when the document cannot be renamed now. */
+	onRename?: (name: string) => Promise<unknown>;
 	onRenameTake: (take: string, name: string) => Promise<unknown>;
 	onDeleteTake: (take: string) => Promise<unknown>;
 	onTakeText: (take: string) => Promise<string>;
@@ -227,6 +230,7 @@ export default function Editor({
 	preferences,
 	onChooseTake,
 	onTry,
+	onRename,
 	onRenameTake,
 	onDeleteTake,
 	onTakeText,
@@ -512,7 +516,14 @@ export default function Editor({
 									<p className="editor__where">
 										{trail.join(" · ")}
 									</p>
-									<h2 className="editor__title">{title}</h2>
+									<TitleField
+										name={title}
+										className="editor__title"
+										placeholder={documentPlaceholder(
+											trail[0],
+										)}
+										onRename={onRename}
+									/>
 								</div>
 							</div>
 							{takes === null && !preferences.focus && (

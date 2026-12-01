@@ -77,6 +77,7 @@ import {
 	deleteDocument,
 	deleteFolder,
 	documentTree,
+	renameDocument,
 	restoreDocument,
 	writeDocument,
 } from "./documents";
@@ -1662,6 +1663,18 @@ export default function Project({
 						putBack(() => chooseTake(root, tab.document.id, take))
 					}
 					onTry={() => startTake(tab.document)}
+					onRename={
+						merge === null
+							? (name) =>
+									renameDocument(
+										root,
+										tab.document.id,
+										name,
+									).then((document) =>
+										renamed(document, tab.document.title),
+									)
+							: undefined
+					}
 					onRenameTake={(take, name) =>
 						putBack(() =>
 							renameTake(root, tab.document.id, take, name),

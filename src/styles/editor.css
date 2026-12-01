@@ -101,6 +101,26 @@
 	overflow-wrap: anywhere;
 }
 
+/* A heading being renamed: the field takes the heading's own font and line,
+   so nothing below it moves, and a refused name shows under it, over the
+   page. */
+.titlefield {
+	position: relative;
+}
+
+.titlefield .namefield__input {
+	padding: 0;
+	font: inherit;
+	letter-spacing: inherit;
+}
+
+.titlefield .namefield__message {
+	top: 100%;
+	left: 0;
+	right: 0;
+	background: var(--bg);
+}
+
 /* Stays in the pane's corner while the title scrolls away. The frosting is on
    a layer behind, because a backdrop filter here would stop Aa's own panel
    from blurring what lies beyond these buttons. */
