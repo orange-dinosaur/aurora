@@ -106,8 +106,10 @@ fn mark_as_dev(app: &tauri::App) -> tauri::Result<()> {
 
 	let _ = project::seed_dev_store(app.handle());
 	if let Some(window) = app.get_webview_window("main") {
-		window.set_title("Aurora Dev")?;
+		window.set_title("Aurora-Dev")?;
 	}
+	#[cfg(target_os = "linux")]
+	paint_dev_titlebar();
 	Ok(())
 }
 
@@ -116,7 +118,68 @@ fn mark_as_dev(_app: &tauri::App) -> tauri::Result<()> {
 	Ok(())
 }
 
+/// GNOME has GTK draw the titlebar, so CSS on this process alone colours it.
+#[cfg(all(debug_assertions, target_os = "linux"))]
+fn paint_dev_titlebar() {
+	use gtk::prelude::CssProviderExt;
+
+	let css = ".titlebar, .titlebar:backdrop { background: #C9381E; color: #FFFFFF; }
+		.titlebar button { color: #FFFFFF; }";
+	let provider = gtk::CssProvider::new();
+	if provider.load_from_data(css.as_bytes()).is_err() {
+		return;
+	}
+	if let Some(screen) = gtk::gdk::Screen::default() {
+		gtk::StyleContext::add_provider_for_screen(
+			&screen,
+			&provider,
+			gtk::STYLE_PROVIDER_PRIORITY_USER,
+		);
+	}
+}
+
+/// GNOME picks a window's dock icon by its app id, which GTK takes from the
+/// program name, and finds the icon through a launcher file of that name. A dev
+/// build renames itself and writes its own launcher, so it never borrows the
+/// installed Aurora's icon and a new machine needs no setup.
+#[cfg(all(debug_assertions, target_os = "linux"))]
+fn claim_dev_identity() {
+	use std::path::PathBuf;
+
+	gtk::glib::set_prgname(Some("aurora-dev"));
+
+	let Some(data) = std::env::var_os("XDG_DATA_HOME")
+		.map(PathBuf::from)
+		.or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
+	else {
+		return;
+	};
+	let icon = data.join("icons/aurora-dev.svg");
+	let launcher = format!(
+		"[Desktop Entry]\nType=Application\nName=Aurora-Dev\nExec=true\nIcon={}\nStartupWMClass=aurora-dev\nNoDisplay=true\n",
+		icon.display()
+	);
+	// A failed write costs only the icon, so it is not worth stopping the app for.
+	let _ = write_if_changed(&icon, include_str!("../icons/aurora-dev.svg"));
+	let _ = write_if_changed(&data.join("applications/aurora-dev.desktop"), &launcher);
+}
+
+/// Rewriting an unchanged launcher would make GNOME reload its apps on every run.
+#[cfg(all(debug_assertions, target_os = "linux"))]
+fn write_if_changed(path: &std::path::Path, contents: &str) -> std::io::Result<()> {
+	if std::fs::read_to_string(path).is_ok_and(|now| now == contents) {
+		return Ok(());
+	}
+	if let Some(parent) = path.parent() {
+		std::fs::create_dir_all(parent)?;
+	}
+	std::fs::write(path, contents)
+}
+
 pub fn run() {
+	#[cfg(all(debug_assertions, target_os = "linux"))]
+	claim_dev_identity();
+
 	tauri::Builder::default()
 		.plugin(tauri_plugin_opener::init())
 		.plugin(tauri_plugin_dialog::init())
