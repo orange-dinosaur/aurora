@@ -164,6 +164,8 @@ type Props = {
 	active: boolean;
 	/** Bumped when a split key brings this side to the front by keyboard. */
 	summoned: number;
+	/** Bumped when Find is asked for while the caret is outside the text. */
+	findAsked: number;
 	dirty: boolean;
 	saving: boolean;
 	missing: boolean;
@@ -218,6 +220,7 @@ export default function Editor({
 	text,
 	active,
 	summoned,
+	findAsked,
 	dirty,
 	saving,
 	missing,
@@ -358,6 +361,17 @@ export default function Editor({
 		setFinding(true);
 		setAsked((times) => times + 1);
 	}, []);
+	// Only a new request opens it, not the count an editor mounts with.
+	const findSeen = useRef(findAsked);
+	useEffect(() => {
+		if (findAsked === findSeen.current) {
+			return;
+		}
+		findSeen.current = findAsked;
+		if (findAsked > 0) {
+			find();
+		}
+	}, [findAsked, find]);
 	// The same panel, opened at the other end of the job.
 	const replace = useCallback(() => {
 		setFinding(true);

@@ -107,7 +107,7 @@ import {
 	type Save,
 	type Tab,
 } from "./tabbing";
-import { pressed, SEARCH, SESSION, TIMELINE } from "./formatting";
+import { FIND, pressed, SEARCH, SESSION, TIMELINE } from "./formatting";
 
 type Props = {
 	name: string;
@@ -321,6 +321,10 @@ export default function Project({
 	// Bumped when a split key moves the current side, so the editor now in
 	// front takes the caret and typing follows the accent line.
 	const [summoned, setSummoned] = useState(0);
+	// Bumped when Find is asked for away from the text, with the tab it is for.
+	const [findIn, setFindIn] = useState<{ key: string | null; times: number }>(
+		{ key: null, times: 0 },
+	);
 	const sidesNow = useRef(onPage);
 	useEffect(() => {
 		sidesNow.current = onPage;
@@ -986,6 +990,20 @@ export default function Project({
 			if (pressed(event, TIMELINE) && !coveredNow.current) {
 				event.preventDefault();
 				void openTimeline();
+			}
+			// With the caret in the text the editor has already answered Find.
+			// Anywhere else it goes to the current side, which opens it only
+			// if that side is a document.
+			if (
+				pressed(event, FIND) &&
+				!event.defaultPrevented &&
+				!coveredNow.current
+			) {
+				const key = sidesNow.current.current;
+				if (key !== null) {
+					event.preventDefault();
+					setFindIn((was) => ({ key, times: was.times + 1 }));
+				}
 			}
 			// One key both ways round, so a writer who cannot see the titlebar
 			// control can still end what they started. The layer is read from
@@ -1657,6 +1675,7 @@ export default function Project({
 					text={tab.content.text}
 					active={tab.key === activeKey}
 					summoned={summoned}
+					findAsked={findIn.key === tab.key ? findIn.times : 0}
 					dirty={tab.save.kind !== "clean"}
 					saving={tab.save.kind === "saving"}
 					missing={tab.save.kind === "missing"}
