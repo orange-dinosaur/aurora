@@ -70,20 +70,24 @@ export default function DocumentRow({
 	const [aiming, setAiming] = useState(false);
 	const subject = isSubject(document.trail);
 
+	const icon = (
+		<span
+			className="row__icon"
+			aria-hidden="true"
+			data-coloured={row.colour === null ? undefined : ""}
+			style={
+				row.colour === null
+					? undefined
+					: ({ "--c": swatchVar(row.colour) } as CSSProperties)
+			}
+		>
+			<Icon name="file" />
+		</span>
+	);
+
 	const title = (
 		<>
-			<span
-				className="row__icon"
-				aria-hidden="true"
-				data-coloured={row.colour === null ? undefined : ""}
-				style={
-					row.colour === null
-						? undefined
-						: ({ "--c": swatchVar(row.colour) } as CSSProperties)
-				}
-			>
-				<Icon name="file" />
-			</span>
+			{icon}
 			<span className="row__name">
 				<span className="document__title">{document.title}</span>
 				{/* Always in the row and faded when there is nothing to say, so
@@ -106,6 +110,7 @@ export default function DocumentRow({
 			renaming={renaming}
 			name={document.title}
 			placeholder={documentPlaceholder(document.trail[0])}
+			icon={icon}
 			drag={aiming ? null : drag}
 			onContextMenu={pointer.open}
 			onRetitle={onRetitle}
@@ -135,6 +140,7 @@ export default function DocumentRow({
 					data-depth={row.depth}
 					aria-current={current ? "page" : undefined}
 					onClick={() => onOpen(false)}
+					onDoubleClick={merging ? undefined : onRename}
 				>
 					{title}
 					<Count

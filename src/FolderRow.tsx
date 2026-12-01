@@ -88,6 +88,7 @@ export default function FolderRow({
 			renaming={renaming}
 			name={row.name}
 			placeholder={folderPlaceholder(row.folderKind, format)}
+			icon={icon}
 			drag={aiming ? null : drag}
 			onContextMenu={pointer.open}
 			onRetitle={onRetitle}
@@ -138,6 +139,7 @@ export default function FolderRow({
 					data-depth={row.depth}
 					aria-current={current ? "page" : undefined}
 					onClick={() => onOpen(false)}
+					onDoubleClick={merging ? undefined : onRename}
 				>
 					{icon}
 					<span className="folder__name">{row.name}</span>

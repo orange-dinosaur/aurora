@@ -246,6 +246,8 @@ type Shell = {
 	renaming: Retitling | null;
 	name: string;
 	placeholder: string;
+	/** The row's icon, kept beside the field while it is renamed. */
+	icon: ReactNode;
 	/** Not given while the row's count is a field, so the field can be typed in. */
 	drag: Draggable | null;
 	onContextMenu: RightClick["open"];
@@ -267,6 +269,7 @@ export function RowShell({
 	renaming,
 	name,
 	placeholder,
+	icon,
 	drag,
 	onContextMenu,
 	onRetitle,
@@ -274,10 +277,12 @@ export function RowShell({
 	children,
 	after,
 }: Shell) {
+	// Drawn as the field for a new row is, so a rename looks like naming.
 	if (renaming !== null) {
 		return (
 			<li className="documents__item" style={indent(depth)}>
-				<div className="sidebar__field">
+				<div className="sidebar__field adding">
+					{icon}
 					<NameField
 						label={`New name for ${name}`}
 						placeholder={placeholder}
@@ -288,6 +293,9 @@ export function RowShell({
 						onSubmit={onRetitle}
 						onCancel={onCancelRetitle}
 					/>
+					<span className="adding__hint" aria-hidden="true">
+						<kbd>Enter</kbd> rename · <kbd>Esc</kbd>
+					</span>
 				</div>
 			</li>
 		);
