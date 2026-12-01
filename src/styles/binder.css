@@ -499,8 +499,9 @@
 	}
 }
 
-/* The whole item, so the row stays lit while the pointer is on its menus. */
-.documents__item:hover > :is(.document, .folder) {
+/* The whole item, so the row stays lit while the pointer is on its menus. The
+   open row keeps its own colour, which its action slot already matches. */
+.documents__item:hover > :is(.document, .folder):not([aria-current="page"]) {
 	color: var(--text);
 	background-color: var(--bg-hover);
 }

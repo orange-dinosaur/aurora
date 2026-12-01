@@ -117,6 +117,13 @@
 	background: var(--bg-hover);
 }
 
+/* On the open row the wash laid over the slot's own wash reads as a deeper
+   pink, where grey would break the row's colour. */
+.documents__item:has(> [aria-current="page"])
+	.menu__trigger:is(:hover, [aria-expanded="true"]) {
+	background: var(--accent-wash);
+}
+
 .menu__trigger:disabled {
 	color: var(--text-faint);
 	background: none;
