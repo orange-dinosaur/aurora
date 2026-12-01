@@ -110,7 +110,31 @@ fn mark_as_dev(app: &tauri::App) -> tauri::Result<()> {
 	}
 	#[cfg(target_os = "linux")]
 	paint_dev_titlebar();
+	// A transparent titlebar shows the window's own colour through it.
+	#[cfg(target_os = "macos")]
+	if let Some(window) = app.get_webview_window("main") {
+		window.set_title_bar_style(tauri::TitleBarStyle::Transparent)?;
+		window.set_background_color(Some(tauri::window::Color(0xC9, 0x38, 0x1E, 0xFF)))?;
+	}
 	Ok(())
+}
+
+/// Tauri sets a dev build's Dock icon to the installed one once the app is
+/// ready, so this has to run after that to stick.
+#[cfg(all(debug_assertions, target_os = "macos"))]
+fn paint_dev_dock_icon() {
+	use objc2::{AllocAnyThread, MainThreadMarker};
+	use objc2_app_kit::{NSApplication, NSImage};
+	use objc2_foundation::NSData;
+
+	let Some(mtm) = MainThreadMarker::new() else {
+		return;
+	};
+	let data = NSData::with_bytes(include_bytes!("../icons/aurora-dev.png"));
+	if let Some(icon) = NSImage::initWithData(NSImage::alloc(), &data) {
+		let app = NSApplication::sharedApplication(mtm);
+		unsafe { app.setApplicationIconImage(Some(&icon)) };
+	}
 }
 
 #[cfg(not(debug_assertions))]
@@ -302,6 +326,10 @@ pub fn run() {
 		.build(tauri::generate_context!())
 		.expect("error while building tauri application")
 		.run(|handle, event| {
+			#[cfg(all(debug_assertions, target_os = "macos"))]
+			if matches!(event, tauri::RunEvent::Ready) {
+				paint_dev_dock_icon();
+			}
 			// Closing the window waits for the frontend's flush, but quitting
 			// (macOS ⌘Q, the Dock, logging out) does not go through the window
 			// at all. Hold the quit, ask for the writes, and go when they land.
