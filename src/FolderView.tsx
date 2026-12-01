@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import NameField from "./NameField";
+import TitleField from "./TitleField";
 import NewMenu from "./NewMenu";
 import RowMenu from "./RowMenu";
 import type { FolderNode, OverviewCard, ProjectDocument } from "./types";
@@ -400,7 +401,25 @@ export default function FolderView({
 							{folder.trail.slice(0, -1).join(" · ")}
 						</p>
 					)}
-					<h2 className="overview__title">{folder.name}</h2>
+					{/* A section's own folder has no trail above it, and keeps
+					    its name. */}
+					<TitleField
+						name={folder.name}
+						className="overview__title"
+						placeholder={folderPlaceholder(folder.kind, format)}
+						onRename={
+							merging || folder.trail.length <= 1
+								? undefined
+								: async (name) =>
+										onFolderRenamed(
+											await renameFolder(
+												root,
+												folder.id,
+												name,
+											),
+										)
+						}
+					/>
 					{/* A div, not a paragraph: the words become a form while a
 					    target is typed. */}
 					<div className="overview__count">
