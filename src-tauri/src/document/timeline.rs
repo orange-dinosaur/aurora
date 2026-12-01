@@ -158,6 +158,10 @@ pub fn timeline(root: PathBuf, folder: Uuid) -> Result<Timeline> {
 /// `release` is where the scenes placed after this one go first, which is the
 /// place this one leaves, so they stay put rather than travel with it. `None`
 /// takes them along.
+///
+/// `next` is the scene that came right after this one and its followers. If it
+/// was placed where they are released to, binder order alone could put it
+/// ahead of them, so it follows the last of them instead.
 #[tauri::command]
 pub fn place_scene(
 	root: PathBuf,
@@ -165,25 +169,35 @@ pub fn place_scene(
 	place: Option<Place>,
 	before: Option<Uuid>,
 	release: Option<Place>,
+	next: Option<Uuid>,
 ) -> Result<()> {
 	let mut manifest = editable(&root)?;
 	if let Some(release) = release {
-		let followers: Vec<Uuid> = tree::walk(&manifest.nodes)
-			.filter_map(|node| match node {
-				Node::Document {
-					id: follower,
-					placed: Some(Place::After(anchor)),
-					..
-				} if *anchor == id => Some(*follower),
-				_ => None,
-			})
-			.collect();
-		for follower in followers {
+		let released = followers(&manifest.nodes, id);
+
+		// The last scene the followers bring with them is the last follower's
+		// last follower, and so on down. The bound stops a loop of anchors.
+		let mut tail = id;
+		for _ in 0..tree::walk(&manifest.nodes).count() {
+			match followers(&manifest.nodes, tail).last() {
+				Some(last) => tail = *last,
+				None => break,
+			}
+		}
+
+		for follower in released {
 			if let Some(Node::Document { placed, .. }) =
 				tree::find_mut(&mut manifest.nodes, follower)
 			{
 				*placed = Some(release);
 			}
+		}
+		if tail != id
+			&& let Some(next) = next.filter(|next| *next != id)
+			&& let Some(Node::Document { placed, .. }) = tree::find_mut(&mut manifest.nodes, next)
+			&& *placed == Some(release)
+		{
+			*placed = Some(Place::After(tail));
 		}
 	}
 	match tree::find_mut(&mut manifest.nodes, id) {
@@ -197,6 +211,20 @@ pub fn place_scene(
 		*placed = Some(Place::After(id));
 	}
 	write_manifest(&root, &mut manifest)
+}
+
+/// The scenes placed right after `anchor`, in binder order.
+fn followers(nodes: &[Node], anchor: Uuid) -> Vec<Uuid> {
+	tree::walk(nodes)
+		.filter_map(|node| match node {
+			Node::Document {
+				id,
+				placed: Some(Place::After(after)),
+				..
+			} if *after == anchor => Some(*id),
+			_ => None,
+		})
+		.collect()
 }
 
 fn scene_exists(manifest: &Manifest, id: Uuid) -> Result<()> {
@@ -361,6 +389,11 @@ mod tests {
 		(root, manuscript, added)
 	}
 
+	/// A plain drag: no scene to land in front of, and followers taken along.
+	fn put(root: &Path, id: Uuid, place: Place) {
+		place_scene(root.to_path_buf(), id, Some(place), None, None, None).unwrap();
+	}
+
 	/// The order of the scenes the test made, leaving out any a new project
 	/// starts with.
 	fn titles(root: &Path, folder: Uuid) -> Vec<String> {
@@ -369,7 +402,7 @@ mod tests {
 			.scenes
 			.into_iter()
 			.map(|scene| scene.document.title)
-			.filter(|title| ["One", "Two", "Three"].contains(&title.as_str()))
+			.filter(|title| ["One", "Two", "Three", "Four"].contains(&title.as_str()))
 			.collect()
 	}
 
@@ -378,7 +411,7 @@ mod tests {
 		let parent = tempfile::tempdir().unwrap();
 		let (root, manuscript, scenes) = project(parent.path());
 
-		place_scene(root.clone(), scenes[2], Some(Place::First), None, None).unwrap();
+		put(&root, scenes[2], Place::First);
 		assert_eq!(titles(&root, manuscript), ["Three", "One", "Two"]);
 		assert!(
 			fs::read_to_string(root.join(crate::project::MANIFEST_FILE))
@@ -386,7 +419,7 @@ mod tests {
 				.contains("\"placed\": \"first\"")
 		);
 
-		place_scene(root.clone(), scenes[2], None, None, None).unwrap();
+		place_scene(root.clone(), scenes[2], None, None, None, None).unwrap();
 		assert_eq!(titles(&root, manuscript), ["One", "Two", "Three"]);
 		assert!(
 			!fs::read_to_string(root.join(crate::project::MANIFEST_FILE))
@@ -408,6 +441,7 @@ mod tests {
 			Some(Place::After(scenes[2])),
 			None,
 			None,
+			None,
 		)
 		.unwrap();
 		assert_eq!(
@@ -423,7 +457,7 @@ mod tests {
 		let [one, two, three] = [scenes[0], scenes[1], scenes[2]];
 
 		// Two follows Three, so the order is One, Three, Two.
-		place_scene(root.clone(), two, Some(Place::After(three)), None, None).unwrap();
+		put(&root, two, Place::After(three));
 		assert_eq!(titles(&root, manuscript), ["One", "Three", "Two"]);
 
 		// One dropped between Three and Two would land after Two by binder
@@ -433,6 +467,7 @@ mod tests {
 			one,
 			Some(Place::After(three)),
 			Some(two),
+			None,
 			None,
 		)
 		.unwrap();
@@ -450,6 +485,7 @@ mod tests {
 			Some(Place::First),
 			Some(scenes[0]),
 			None,
+			None,
 		)
 		.unwrap();
 		assert_eq!(titles(&root, manuscript), ["Three", "One", "Two"]);
@@ -465,12 +501,13 @@ mod tests {
 		let parent = tempfile::tempdir().unwrap();
 		let (root, manuscript, scenes) = project(parent.path());
 
-		place_scene(root.clone(), scenes[1], Some(Place::First), None, None).unwrap();
+		put(&root, scenes[1], Place::First);
 		place_scene(
 			root.clone(),
 			scenes[2],
 			Some(Place::First),
 			Some(scenes[1]),
+			None,
 			None,
 		)
 		.unwrap();
@@ -484,8 +521,8 @@ mod tests {
 		let [one, two, three] = [scenes[0], scenes[1], scenes[2]];
 
 		// Three follows Two, so dragging Two used to take Three along.
-		place_scene(root.clone(), three, Some(Place::After(two)), None, None).unwrap();
-		place_scene(root.clone(), two, Some(Place::First), None, None).unwrap();
+		put(&root, three, Place::After(two));
+		put(&root, two, Place::First);
 		assert_eq!(titles(&root, manuscript), ["Two", "Three", "One"]);
 
 		// Two goes to the end and Three takes its spot at the start.
@@ -495,6 +532,7 @@ mod tests {
 			Some(Place::After(one)),
 			None,
 			Some(Place::First),
+			None,
 		)
 		.unwrap();
 		assert_eq!(titles(&root, manuscript), ["Three", "One", "Two"]);
@@ -507,7 +545,7 @@ mod tests {
 		let [one, two, three] = [scenes[0], scenes[1], scenes[2]];
 
 		// One, Two, Three, with Two placed after One.
-		place_scene(root.clone(), two, Some(Place::After(one)), None, None).unwrap();
+		place_scene(root.clone(), two, Some(Place::After(one)), None, None, None).unwrap();
 
 		// One dropped between Two and Three: Two takes One's spot at the start.
 		place_scene(
@@ -516,6 +554,7 @@ mod tests {
 			Some(Place::After(two)),
 			Some(three),
 			Some(Place::First),
+			None,
 		)
 		.unwrap();
 		assert_eq!(titles(&root, manuscript), ["Two", "One", "Three"]);
@@ -523,6 +562,35 @@ mod tests {
 			timeline(root.clone(), manuscript).unwrap().placed,
 			HashMap::from([(two, Place::First), (one, Place::After(two))])
 		);
+	}
+
+	#[test]
+	fn released_followers_keep_their_place_ahead_of_a_sibling() {
+		let parent = tempfile::tempdir().unwrap();
+		let (root, manuscript, scenes) = project(parent.path());
+		let [one, two, three] = [scenes[0], scenes[1], scenes[2]];
+		let four = create_document(root.clone(), manuscript, "Four".to_owned())
+			.unwrap()
+			.id;
+
+		// Two and Three follow One, and Four follows Two, though the binder has
+		// it after Three.
+		put(&root, two, Place::After(one));
+		put(&root, three, Place::After(one));
+		put(&root, four, Place::After(two));
+		assert_eq!(titles(&root, manuscript), ["One", "Two", "Four", "Three"]);
+
+		// Two goes to the end. Four takes its spot, still ahead of Three.
+		place_scene(
+			root.clone(),
+			two,
+			Some(Place::After(three)),
+			None,
+			Some(Place::After(one)),
+			Some(three),
+		)
+		.unwrap();
+		assert_eq!(titles(&root, manuscript), ["One", "Four", "Three", "Two"]);
 	}
 
 	#[test]
@@ -536,6 +604,7 @@ mod tests {
 			Some(Place::After(scenes[2])),
 			None,
 			Some(Place::First),
+			None,
 		)
 		.unwrap();
 		assert_eq!(titles(&root, manuscript), ["Two", "Three", "One"]);
