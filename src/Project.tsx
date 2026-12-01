@@ -1046,6 +1046,14 @@ export default function Project({
 	// neither the strip nor the editor is torn down for this.
 	function renamed(document: ProjectDocument, was: string) {
 		patch(document.id, (tab) => ({ ...tab, document }));
+		// A character's or place's page holds its own copy of the document.
+		setTabs((open) =>
+			open.map((tab) =>
+				tab.kind === "subject" && tab.subject.id === document.id
+					? { ...tab, subject: document }
+					: tab,
+			),
+		);
 		setListing((version) => version + 1);
 
 		if (was !== "" && was !== document.title) {
@@ -1807,6 +1815,19 @@ export default function Project({
 						onSubject={(document) => turnSubject(tab.key, document)}
 						onRemarks={(text, failed) =>
 							remark(tab.subject.id, text, failed)
+						}
+						onRename={
+							merge === null
+								? async (name) =>
+										renamed(
+											await renameDocument(
+												root,
+												tab.subject.id,
+												name,
+											),
+											tab.subject.title,
+										)
+								: undefined
 						}
 					/>
 				);

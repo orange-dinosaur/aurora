@@ -15,6 +15,8 @@ import {
 } from "./frontmatter";
 import { mentionsIn, subjectsIn } from "./lib/mentions";
 import { useFormat } from "./projectFormat";
+import TitleField from "./TitleField";
+import { documentPlaceholder } from "./kinds";
 import { factsOf, linksOf } from "./subjects";
 import type { ProjectDocument } from "./types";
 
@@ -48,6 +50,8 @@ type Props = {
 	 * is told separately how to say that the write failed.
 	 */
 	onRemarks: (text: string, failed: (message: string) => void) => void;
+	/** Absent when the subject cannot be renamed now. */
+	onRename?: (name: string) => Promise<unknown>;
 };
 
 const EMPTY: Fields = new Map();
@@ -68,6 +72,7 @@ export default function SubjectView({
 	onDraft,
 	onSubject,
 	onRemarks,
+	onRename,
 }: Props) {
 	const [read, setHeld] = useState<Held>({ kind: "reading" });
 	const held: Held =
@@ -245,7 +250,12 @@ export default function SubjectView({
 					<p className="overview__where">
 						{subject.trail.join(" · ")}
 					</p>
-					<h2 className="overview__title">{subject.title}</h2>
+					<TitleField
+						name={subject.title}
+						className="overview__title"
+						placeholder={documentPlaceholder(subject.trail[0])}
+						onRename={onRename}
+					/>
 					{facts.subtitle !== "" && (
 						<p className="subject__lead">{facts.subtitle}</p>
 					)}
