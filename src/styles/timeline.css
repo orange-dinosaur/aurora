@@ -141,6 +141,20 @@
 	font: var(--text-ui-strong);
 }
 
+/* A character's or place's name opens its colour menu. */
+button.timeline__label {
+	border: none;
+	border-bottom: var(--hairline);
+	color: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+button.timeline__label:focus-visible {
+	outline: 2px solid var(--accent-text);
+	outline-offset: -2px;
+}
+
 /* A long name runs onto more lines and the row grows with it. */
 .timeline__label > span {
 	min-width: 0;

@@ -858,25 +858,33 @@ export default function Timeline({
 								data-heading={row.heading ? "" : undefined}
 								data-depth={row.depth || undefined}
 							>
-								<span
-									className="timeline__label"
-									onContextMenu={(event) => {
-										const subject = row.subject;
-										if (subject === null) {
-											return;
-										}
-										event.preventDefault();
-										setTinting({
-											at: pointOf(event),
-											id: subject,
-											name: row.label,
-											without: "Automatic",
-										});
-									}}
-								>
-									<i className="timeline__swatch" />
-									<span>{row.label}</span>
-								</span>
+								{row.subject === null ? (
+									<span className="timeline__label">
+										<i className="timeline__swatch" />
+										<span>{row.label}</span>
+									</span>
+								) : (
+									<button
+										type="button"
+										className="timeline__label"
+										aria-haspopup="menu"
+										onClick={(event) => {
+											const subject = row.subject;
+											if (subject === null) {
+												return;
+											}
+											setTinting({
+												at: pointOf(event),
+												id: subject,
+												name: row.label,
+												without: "Automatic",
+											});
+										}}
+									>
+										<i className="timeline__swatch" />
+										<span>{row.label}</span>
+									</button>
+								)}
 								{scenes.map((scene) => (
 									<div
 										key={scene.id}
